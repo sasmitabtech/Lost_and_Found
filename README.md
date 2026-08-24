@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Guardian: Campus Lost & Found SaaS Portal
 
 A production-ready full-stack SaaS application for managing university Lost & Found workflows.
@@ -108,3 +109,6 @@ The following profiles have been pre-seeded for testing:
 - **Coordinator**: `coord@example.edu` / Password: `coordpass`
 - **Student**: `student1@example.edu` / Password: `studentpass`
 - **Student 2**: `student2@example.edu` / Password: `studentpass`
+=======
+# Lost_and_Found
+>>>>>>> 8ab0aac9ed896f8f08a6e8fe78bf597e08a12b35
