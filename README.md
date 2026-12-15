@@ -1,114 +1,195 @@
-<<<<<<< HEAD
-# Guardian: Campus Lost & Found SaaS Portal
+# CampusFind
 
-A production-ready full-stack SaaS application for managing university Lost & Found workflows.
+CampusFind is a full-stack Lost and Found portal designed for CHRIST University. It provides role-based reporting, public approved listings, ownership claims, administrative moderation, notifications, analytics, and audit trails.
 
-## Technology Stack
+> The application is a development implementation and requires institutional security review, SMTP configuration, database migration, and deployment hardening before real university use.
 
-- **Backend**: Python FastAPI, SQLAlchemy ORM, SQLite database (ready for PostgreSQL), Pydantic schemas, JWT security, and ReportLab PDF generators.
-- **Frontend**: React + Vite, TypeScript, Tailwind CSS v4, Lucide Icons, and Recharts analytics.
+## Technology stack
 
-## Folder Directory Structure
+### Frontend
+- React 19
+- Vite and TypeScript
+- Tailwind CSS
+- React Router
+- Axios
+- Lucide React
+- Recharts
 
+### Backend
+- Python 3.11+
+- FastAPI
+- SQLAlchemy
+- Pydantic
+- Argon2/bcrypt password verification
+- PyJWT
+- ReportLab
+- Scikit-learn
+- Pytest
+
+### Infrastructure
+- SQLite for local development
+- PostgreSQL for production
+- Docker and Docker Compose
+- Mailpit for local SMTP testing
+
+## Architecture
+
+```text
+Browser
+  |
+  | HTTPS / JSON
+  v
+React SPA (Vite)
+  |  /api routes
+  v
+FastAPI Application
+  |-- API routers
+  |   |-- auth
+  |   |-- items
+  |   |-- claims
+  |   |-- users
+  |   |-- analytics
+  |   |-- reports
+  |   `-- metadata
+  |
+  |-- core
+  |   |-- settings
+  |   |-- database session
+  |   `-- authentication/RBAC
+  |
+  |-- models / Pydantic schemas
+  v
+SQLite (local) or PostgreSQL (production)
 ```
+
+The frontend is a single-page application. FastAPI owns validation, role checks, database transactions, uploads, matching, notifications, and audit logging. Public item endpoints expose only approved listing fields; claim evidence and administrative operations require authentication and backend authorization.
+
+See [ER_DIAGRAM.md](ER_DIAGRAM.md), [API_DOCUMENTATION.md](API_DOCUMENTATION.md), [DEPLOYMENT.md](DEPLOYMENT.md), and [TASKS.md](TASKS.md).
+
+## Project structure
+
+```text
+CampusFind/
 ├── backend/
 │   ├── app/
-│   │   ├── api/            # API Route definitions
-│   │   ├── core/           # Security, config and database connection configurations
-│   │   ├── models/         # SQLAlchemy schemas
-│   │   ├── schemas/        # Pydantic validation structures
-│   │   ├── main.py         # Application root & bootstrapping
-│   │   └── seed.py         # Seed database runner
+│   │   ├── api/          # FastAPI route modules
+│   │   ├── core/         # Settings, security, and database
+│   │   ├── models/       # SQLAlchemy entities
+│   │   ├── schemas/      # Pydantic request/response models
+│   │   ├── main.py       # Application assembly
+│   │   └── seed.py       # Fictional development data
+│   ├── tests/            # Pytest API tests
 │   ├── requirements.txt
 │   └── .env.example
 ├── frontend/
 │   ├── src/
-│   │   ├── services/       # API axios utilities
-│   │   ├── App.tsx         # Portals, routers, dashboards and actions
-│   │   ├── index.css       # Core Tailwind layout
-│   │   └── main.tsx
-│   ├── package.json
-│   └── vite.config.ts
-├── ER_DIAGRAM.md
-├── API_DOCUMENTATION.md
-└── README.md
+│   │   ├── services/     # Axios API services
+│   │   ├── App.tsx
+│   │   ├── main.tsx
+│   │   └── index.css
+│   └── package.json
+├── Dockerfile
+├── docker-compose.yml
+├── start.bat
+└── documentation files
 ```
 
----
+Generated environments, database files, build output, caches, uploads, and dependency directories are excluded by [.gitignore](.gitignore).
 
-## Installation & Getting Started
+## Local setup on Windows
 
-### ⚡ Easy Quick Start (Windows)
+### Option 1: Docker Compose
 
-Simply double-click the [start.bat](file:///d:/Downloads/6-20260613T164137Z-3-001/6/start.bat) file in the root directory, or run it from the command prompt:
-```cmd
-start.bat
+```powershell
+docker compose up --build
 ```
-This script will automatically:
-- Verify your Python and Node.js installations.
-- Set up a Python virtual environment (`.venv`) and install backend dependencies.
-- Seed the SQLite database (`lostfound.db`) if it doesn't exist.
-- Install frontend Node dependencies.
-- Launch the backend API (port 8000) and frontend React server (port 5173) in separate, monitored command windows.
-- Open the application in your default browser.
 
----
+Services:
+- Frontend: http://localhost:5173
+- Backend: http://localhost:8000
+- Swagger: http://localhost:8000/docs
+- Mailpit: http://localhost:8025
+- PostgreSQL: `localhost:5432`
 
-### Manual Setup
+### Option 2: Native startup
 
-### 1. Run the Backend API
+Double-click `start.bat`, or run:
 
-Make sure Python (3.10+) is installed. Navigate to the `backend` folder:
-```bash
+```powershell
 cd backend
+python -m venv .venv
+.\\.venv\\Scripts\\python.exe -m pip install -r requirements.txt
+.\\.venv\\Scripts\\python.exe -m app.seed
+.\\.venv\\Scripts\\python.exe -m uvicorn app.main:app --reload --port 8000
 ```
 
-Install requirements:
-```bash
-pip install -r requirements.txt
-```
+In a second terminal:
 
-Initialize files and seed test data:
-```bash
-python -m app.seed
-```
-
-Start the local development server:
-```bash
-uvicorn app.main:app --reload --port 8000
-```
-- The backend API runs at `http://localhost:8000`.
-- Swagger docs will be interactive at `http://localhost:8000/docs`.
-
----
-
-### 2. Run the Frontend React Application
-
-Navigate to the `frontend` folder:
-```bash
+```powershell
 cd frontend
-```
-
-Install Node dependencies:
-```bash
 npm install
-```
-
-Start the Vite development web server:
-```bash
 npm run dev
 ```
-- The frontend will be served at `http://localhost:5173`.
 
----
+Open http://localhost:5173.
 
-## Test Accounts
+## Development accounts
 
-The following profiles have been pre-seeded for testing:
-- **Admin**: `admin@example.edu` / Password: `adminpass`
-- **Coordinator**: `coord@example.edu` / Password: `coordpass`
-- **Student**: `student1@example.edu` / Password: `studentpass`
-- **Student 2**: `student2@example.edu` / Password: `studentpass`
-=======
-# Lost_and_Found
->>>>>>> 8ab0aac9ed896f8f08a6e8fe78bf597e08a12b35
+Fictional data is created by `python -m app.seed`:
+
+| Role | Email | Password |
+|---|---|---|
+| Administrator | `admin@example.edu` | `adminpass` |
+| Coordinator | `coord@example.edu` | `coordpass` |
+| Student | `student1@example.edu` | `studentpass` |
+| Student | `student2@example.edu` | `studentpass` |
+
+Student accounts must use an approved university domain. Administrator accounts must be provisioned directly in the database or through an institutional setup process, never through public registration.
+
+## Environment variables
+
+Copy `backend/.env.example` to `backend/.env` and configure:
+
+| Variable | Purpose |
+|---|---|
+| `SECRET_KEY` | JWT signing secret; use a high-entropy production value |
+| `DATABASE_URL` | SQLite or PostgreSQL connection URL |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | Access-token lifetime |
+| `ALLOWED_EMAIL_DOMAINS` | Exact comma-separated approved domains |
+| `SMTP_HOST` | SMTP server hostname |
+| `SMTP_PORT` | SMTP server port |
+| `SMTP_USER` | SMTP username |
+| `SMTP_PASSWORD` | SMTP password |
+| `SMTP_FROM` | Sender name and address |
+| `CLOUDINARY_*` | Optional Cloudinary configuration |
+
+## Tests
+
+Backend:
+
+```powershell
+cd backend
+.\\.venv\\Scripts\\python.exe -m pip install -r requirements.txt
+.\\.venv\\Scripts\\python.exe -m pytest -q
+```
+
+Frontend:
+
+```powershell
+cd frontend
+npm install
+npm run build
+npm run lint
+```
+
+## Security and deployment limitations
+
+Before real deployment:
+- Run Alembic migrations instead of relying on `create_all`.
+- Replace SQLite only where appropriate.
+- Configure production CORS and HTTPS cookies.
+- Configure SMTP and OTP delivery.
+- Add server-side sessions and CSRF protection.
+- Secure private evidence storage and downloads.
+- Complete collection-code, QR, and handover workflows.
+- Complete test coverage and security review.

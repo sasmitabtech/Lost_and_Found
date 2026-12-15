@@ -149,6 +149,10 @@ export const metadataService = {
 };
 
 export const analyticsService = {
+  getPublicStats: async () => {
+    const response = await api.get("/analytics/public-stats");
+    return response.data;
+  },
   getStats: async () => {
     const response = await api.get("/analytics/stats");
     return response.data;

@@ -10,6 +10,32 @@ from app.schemas.pydantic_models import DashboardStats, ChartDataPoint
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])
 
+
+@router.get("/public-stats")
+def get_public_stats(db: Session = Depends(get_db)):
+    lost_items = db.query(Item).filter(
+        Item.status == "lost",
+        Item.is_deleted == False,
+    ).count()
+    found_items = db.query(Item).filter(
+        Item.status.in_(["found", "available"]),
+        Item.is_deleted == False,
+    ).count()
+    recovered_items = db.query(Item).filter(
+        Item.status == "returned",
+        Item.is_deleted == False,
+    ).count()
+    active_listings = db.query(Item).filter(
+        Item.status.in_(["lost", "found", "available"]),
+        Item.is_deleted == False,
+    ).count()
+    return {
+        "lost_items": lost_items,
+        "found_items": found_items,
+        "recovered_items": recovered_items,
+        "active_listings": active_listings,
+    }
+
 @router.get("/stats", response_model=DashboardStats)
 def get_stats(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     # Standard statistics

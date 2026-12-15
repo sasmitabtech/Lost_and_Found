@@ -1,6 +1,6 @@
 # Database ER Diagram
 
-Below is the entity-relationship structure for the University Lost & Found Portal.
+Below is the entity-relationship structure for the CampusFind Lost and Found Portal.
 
 ```mermaid
 erDiagram

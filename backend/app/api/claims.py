@@ -18,12 +18,14 @@ def create_claim(claim_in: ClaimCreate, item_id: int, db: Session = Depends(get_
         
     if item.status == "returned":
         raise HTTPException(status_code=400, detail="Item has already been returned to its owner")
+    if item.reporter_id == current_user.id:
+        raise HTTPException(status_code=400, detail="You cannot claim an item that you reported")
         
     # Check if this user already has a pending claim for this item
     existing = db.query(Claim).filter(
         Claim.item_id == item_id,
         Claim.claimer_id == current_user.id,
-        Claim.status == "pending"
+        Claim.status.in_(["pending", "under_review", "more_info"])
     ).first()
     if existing:
         raise HTTPException(status_code=400, detail="You already have a pending claim for this item")
@@ -101,7 +103,7 @@ def update_claim_status(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    claim = db.query(Claim).filter(Claim.id == claim_id).first()
+    claim = db.query(Claim).filter(Claim.id == claim_id).with_for_update().first()
     if not claim:
         raise HTTPException(status_code=404, detail="Claim not found")
 
@@ -119,6 +121,8 @@ def update_claim_status(
         # Only administrators can approve claims
         if new_status == "approved" and current_user.role != "admin":
             raise HTTPException(status_code=403, detail="Only administrators can approve claims")
+        if new_status == "approved" and item.status == "approved":
+            raise HTTPException(status_code=409, detail="This item already has an approved claim")
 
         claim.status = new_status
 

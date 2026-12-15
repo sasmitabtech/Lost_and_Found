@@ -5,6 +5,8 @@ from typing import List, Optional
 import shutil
 import os
 from datetime import date, datetime
+import secrets
+from pathlib import Path
 
 from app.core.database import get_db
 from app.core.security import get_current_user, RoleChecker
@@ -29,7 +31,7 @@ def create_item(item_in: ItemCreate, db: Session = Depends(get_db), current_user
         title=item_in.title,
         description=item_in.description,
         category_id=item_in.category_id,
-        status=item_in.status,
+        status="pending_review",
         building_id=item_in.building_id,
         location_details=item_in.location_details,
         event_date=item_in.event_date,
@@ -74,7 +76,10 @@ def read_items(
     reporter_id: Optional[int] = Query(None, description="Filter by reporter ID"),
     db: Session = Depends(get_db)
 ):
-    query = db.query(Item).filter(Item.is_deleted == False)
+    query = db.query(Item).filter(
+        Item.is_deleted == False,
+        Item.status.notin_(["pending_review", "rejected"]),
+    )
     
     if q:
         query = query.filter(
@@ -99,10 +104,14 @@ def read_items(
 
 @router.post("/upload", response_model=dict)
 def upload_file(file: UploadFile = File(...)):
-    # Make sure target directory exists
+    allowed_types = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
+    if file.content_type not in allowed_types:
+        raise HTTPException(status_code=400, detail="Only JPEG, PNG and WebP photographs are allowed")
+    if file.size is not None and file.size > 5 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="Photograph exceeds the 5 MB size limit")
+
     os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
-    
-    file_name = f"{int(datetime.now().timestamp())}_{file.filename}"
+    file_name = f"{secrets.token_hex(16)}{allowed_types[file.content_type]}"
     file_path = os.path.join(settings.UPLOAD_DIR, file_name)
     
     with open(file_path, "wb") as buffer:

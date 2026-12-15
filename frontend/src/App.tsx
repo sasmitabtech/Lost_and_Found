@@ -117,10 +117,7 @@ export default function App() {
 
   return (
     <Router>
-      <div className="min-h-screen bg-[#0b0f19] text-slate-100 flex relative overflow-hidden transition-colors duration-200">
-        {/* Glow Effects */}
-        <div className="glow-orb orb-indigo animate-pulse-slow"></div>
-        <div className="glow-orb orb-purple animate-pulse-slow"></div>
+      <div className="min-h-screen bg-[#F6F8FC] text-[#10243E] flex relative">
         
         {/* Toast Container */}
         <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2">
@@ -215,11 +212,16 @@ function Header({ user }: { user: any }) {
   const unreadCount = notifications.filter((n) => !n.is_read).length;
 
   return (
-    <header className="sticky top-0 z-30 glass-card py-4 px-6 md:px-8 flex items-center justify-between border-b dark:border-slate-800">
+    <header className="sticky top-0 z-30 h-[72px] bg-white border-b border-[#E2E8F0] px-4 md:px-8 flex items-center justify-between">
       <div>
-        <h1 className="text-xl md:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-          Christ Deemed to be University
-        </h1>
+        <h1 className="text-lg md:text-xl font-bold tracking-tight text-[#10243E]">Campus Portal</h1>
+        <p className="text-xs text-[#64748B] hidden sm:block">CHRIST (Deemed to be University)</p>
+      </div>
+      <div className="hidden md:block w-full max-w-md mx-8">
+        <div className="h-10 bg-[#F6F8FC] border border-[#E2E8F0] rounded-[10px] px-3 flex items-center gap-2 text-[#94A3B8]">
+          <Search size={16} />
+          <span className="text-sm">Search reports and items</span>
+        </div>
       </div>
       <div className="flex items-center gap-4 relative">
         <button 
@@ -278,153 +280,283 @@ function Header({ user }: { user: any }) {
 
 // --- Sidebar Navigation ---
 function Sidebar({ user, logout, theme, toggleTheme }: { user: any; logout: () => void; theme: string; toggleTheme: () => void }) {
-  const isDark = theme === "dark";
   const navItems = [
     { label: "Dashboard", path: "/dashboard", icon: Home, roles: ["student", "coordinator", "admin"] },
     { label: "Browse Items", path: "/browse", icon: Search, roles: ["student", "coordinator", "admin"] },
-    { label: "Report Item", path: "/report", icon: PlusCircle, roles: ["student", "coordinator", "admin"] },
+    { label: "Report Lost Item", path: "/report", icon: PlusCircle, roles: ["student", "coordinator", "admin"] },
+    { label: "Report Found Item", path: "/report", icon: PlusCircle, roles: ["student", "coordinator", "admin"] },
     { label: "My Claims", path: "/claims", icon: ClipboardList, roles: ["student"] },
     { label: "Verify Claims", path: "/verify-claims", icon: Shield, roles: ["coordinator", "admin"] },
     { label: "Admin Console", path: "/admin", icon: Layers, roles: ["admin"] }
   ];
 
   return (
-    <div className="w-64 glass-card border-r dark:border-slate-800 flex flex-col justify-between p-6">
-      <div className="flex flex-col gap-8">
-        {/* Logo */}
-        <div className="flex items-center gap-3 px-2">
-          <div className="p-2 bg-indigo-600 text-white rounded-xl shadow-lg">
-            <Award size={20} />
+    <>
+    <aside className="hidden lg:flex w-[260px] shrink-0 min-h-screen bg-[#0B2343] flex-col justify-between p-5">
+      <div>
+        <Link to="/dashboard" className="flex items-center gap-3 px-2 pb-6 border-b border-white/10">
+          <div className="w-10 h-10 rounded-full border border-[#C5A059] bg-white text-[#0B2343] flex items-center justify-center font-bold">C</div>
+          <div className="text-white">
+            <p className="text-sm font-bold">CHRIST Lost &amp; Found</p>
+            <p className="text-[10px] text-slate-400 mt-1 uppercase tracking-wider">{user.role} portal</p>
           </div>
-          <div>
-            <span className="font-extrabold text-lg text-indigo-600 dark:text-indigo-400">Christ University</span>
-            <span className="text-xs block text-slate-500 dark:text-slate-400 font-semibold tracking-wide">CAMPUS LOST & FOUND</span>
-          </div>
-        </div>
-
-        {/* Navigation Items */}
-        <nav className="flex flex-col gap-1.5">
+        </Link>
+        <nav className="mt-5 space-y-1">
+          <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">Main</p>
           {navItems.filter(item => item.roles.includes(user.role)).map((item) => (
-            <Link 
-              key={item.path} 
-              to={item.path} 
-              className="flex items-center gap-3.5 px-4 py-3 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-200/50 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-white font-medium text-sm transition-all"
-            >
+            <Link key={item.label} to={item.path} className="gold-accent flex items-center gap-3 px-3 py-3 rounded-[8px] text-sm text-slate-200 hover:bg-white/10 hover:text-white transition-colors">
               <item.icon size={18} />
               {item.label}
             </Link>
           ))}
         </nav>
       </div>
-
-      <div className="flex flex-col gap-4">
-        {/* Theme Toggle */}
-        <button 
-          onClick={toggleTheme}
-          className="flex items-center justify-between w-full px-4 py-3 rounded-xl border dark:border-slate-800 hover:bg-slate-200/50 dark:hover:bg-slate-800/50 transition-colors"
-        >
-          <span className="text-sm font-medium text-slate-600 dark:text-slate-300">Theme</span>
-          {isDark ? <Sun size={18} className="text-amber-500 animate-spin-slow" /> : <Moon size={18} className="text-indigo-600" />}
-        </button>
-
-        {/* Logout */}
-        <button 
-          onClick={logout}
-          className="flex items-center gap-3.5 px-4 py-3 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 font-medium text-sm transition-all"
-        >
-          <LogOut size={18} />
-          Logout
-        </button>
-      </div>
-    </div>
+      <button onClick={logout} className="flex items-center gap-3 px-3 py-3 rounded-[8px] text-sm font-semibold text-red-200 hover:bg-red-500/10 transition-colors">
+        <LogOut size={18} /> Logout
+      </button>
+    </aside>
+    <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-50 h-16 bg-white border-t border-[#E2E8F0] flex items-center justify-around px-2">
+      <Link to="/dashboard" className="flex flex-col items-center gap-1 text-[10px] font-bold text-[#174A8B]"><Home size={19} />Dashboard</Link>
+      <Link to="/browse" className="flex flex-col items-center gap-1 text-[10px] font-bold text-[#64748B]"><Search size={19} />Browse</Link>
+      <Link to="/report" className="w-12 h-12 -mt-5 rounded-full bg-[#174A8B] text-white flex items-center justify-center shadow-lg" aria-label="Report an item"><PlusCircle size={24} /></Link>
+      <Link to="/claims" className="flex flex-col items-center gap-1 text-[10px] font-bold text-[#64748B]"><ClipboardList size={19} />Claims</Link>
+      <button onClick={logout} className="flex flex-col items-center gap-1 text-[10px] font-bold text-[#64748B]"><LogOut size={19} />Logout</button>
+    </nav>
+    </>
   );
 }
 
 // --- Landing Page Layout ---
 function LandingNavbar({ toggleTheme, theme }: { toggleTheme: () => void; theme: string }) {
+  const [open, setOpen] = useState(false);
   return (
-    <nav className="glass-card border-b dark:border-slate-800 py-4 px-6 md:px-12 flex justify-between items-center">
-      <div className="flex items-center gap-3">
-        <div className="p-2 bg-indigo-600 text-white rounded-xl shadow-lg">
-          <Award size={20} />
+    <header className="sticky top-0 z-40">
+      <div className="bg-[#0B2343] text-white px-4 md:px-10 py-2 text-[11px] md:text-xs">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+          <span className="font-semibold">CHRIST (Deemed to be University)</span>
+          <div className="hidden md:flex items-center gap-5 text-slate-200">
+            <button type="button" className="hover:text-white">Student Support</button>
+            <button type="button" className="hover:text-white">Help Centre</button>
+            <button type="button" className="hover:text-white">Contact</button>
+            <button type="button" aria-label="Accessibility options" className="hover:text-white">Accessibility</button>
+          </div>
         </div>
-        <span className="font-extrabold text-lg text-indigo-600 dark:text-indigo-400">Christ University</span>
       </div>
-      <div className="flex items-center gap-6">
-        <button 
-          onClick={toggleTheme}
-          className="p-2 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors"
-        >
-          {theme === "dark" ? <Sun size={18} className="text-amber-500" /> : <Moon size={18} className="text-indigo-600" />}
-        </button>
-        <Link 
-          to="/login"
-          className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition-all shadow-md"
-        >
-          Sign In
-        </Link>
-      </div>
-    </nav>
+      <nav className="bg-white border-b border-[#E2E8F0] px-4 md:px-10">
+        <div className="max-w-7xl mx-auto h-[76px] flex items-center justify-between">
+          <Link to="/" className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-full border-2 border-[#C5A059] bg-[#0B2343] text-white flex items-center justify-center font-bold text-sm">
+              C
+            </div>
+            <div>
+              <p className="font-bold text-[#10243E] leading-tight">CHRIST Lost &amp; Found</p>
+              <p className="text-[11px] text-[#64748B] uppercase tracking-[0.16em] mt-0.5">Campus Services</p>
+            </div>
+          </Link>
+
+          <div className="hidden lg:flex items-center gap-7 text-sm font-semibold text-[#475569]">
+            <Link to="/" className="text-[#174A8B]">Home</Link>
+            <a href="#how-it-works" className="hover:text-[#174A8B]">How It Works</a>
+            <Link to="/login" className="hover:text-[#174A8B]">Browse Items</Link>
+            <a href="#about" className="hover:text-[#174A8B]">About</a>
+            <a href="#faq" className="hover:text-[#174A8B]">FAQ</a>
+            <a href="#contact" className="hover:text-[#174A8B]">Contact</a>
+          </div>
+
+          <div className="hidden md:flex items-center gap-3">
+            <Link to="/login" className="px-4 py-2.5 text-sm font-bold text-[#174A8B]">Login</Link>
+            <Link to="/login" className="px-5 py-2.5 rounded-[10px] bg-[#174A8B] hover:bg-[#0B2343] text-white text-sm font-bold transition-colors">
+              Register
+            </Link>
+          </div>
+
+          <button type="button" onClick={() => setOpen(!open)} className="md:hidden p-2 border border-[#E2E8F0] rounded-[10px]" aria-expanded={open} aria-label="Toggle navigation">
+            <Layers size={20} />
+          </button>
+        </div>
+        {open && (
+          <div className="md:hidden border-t border-[#E2E8F0] py-3 flex flex-col gap-1 text-sm font-semibold">
+            <Link onClick={() => setOpen(false)} to="/" className="px-3 py-3">Home</Link>
+            <a onClick={() => setOpen(false)} href="#how-it-works" className="px-3 py-3">How It Works</a>
+            <Link onClick={() => setOpen(false)} to="/login" className="px-3 py-3">Browse Items</Link>
+            <Link onClick={() => setOpen(false)} to="/login" className="px-3 py-3 text-[#174A8B]">Login / Register</Link>
+          </div>
+        )}
+      </nav>
+    </header>
   );
 }
 
 function LandingPage() {
+  const [stats, setStats] = useState({ lost_items: 0, found_items: 0, recovered_items: 0, active_listings: 0 });
+  const [openFaq, setOpenFaq] = useState(0);
+
+  useEffect(() => {
+    analyticsService.getPublicStats()
+      .then(setStats)
+      .catch(() => undefined);
+  }, []);
+
   return (
-    <div className="flex-1 flex flex-col justify-center items-center py-20 px-6 text-center max-w-4xl mx-auto">
-      <div className="inline-flex items-center gap-2 bg-indigo-50 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400 px-4 py-2 rounded-full text-xs font-semibold tracking-wider uppercase mb-6 border border-indigo-100 dark:border-indigo-950">
-        <Activity size={12} /> Christ Deemed to be University • Student Services
-      </div>
-      <h1 className="text-5xl md:text-6xl font-extrabold tracking-tight bg-gradient-to-tr from-slate-900 to-indigo-700 dark:from-white dark:to-indigo-300 bg-clip-text text-transparent leading-tight mb-6">
-        Smart Lost & Found for Christ Deemed to be University
-      </h1>
-      <p className="text-lg md:text-xl text-slate-600 dark:text-slate-400 max-w-2xl mb-8">
-        A secure, role-based college portal for reporting, claiming, verifying, and returning campus belongings with confidence.
-      </p>
-      <div className="flex flex-wrap gap-4 justify-center mb-10">
-        <Link 
-          to="/login"
-          className="px-8 py-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-2xl transition-all shadow-lg shadow-indigo-600/20"
-        >
-          Portal Entry
-        </Link>
-      </div>
+    <main className="bg-[#F6F8FC]">
+      <section className="navy-pattern min-h-[560px] flex items-center">
+        <div className="max-w-7xl mx-auto px-6 md:px-10 py-16 grid lg:grid-cols-[1.15fr_.85fr] gap-10 items-center w-full">
+          <div className="text-white max-w-3xl">
+            <p className="text-[#DCC58F] text-sm font-bold tracking-[0.18em] uppercase mb-5">CHRIST (Deemed to be University)</p>
+            <h1 className="institutional-heading text-5xl md:text-7xl leading-[1.05] mb-6">
+              Lost Something?<br />Let's Find It Together.
+            </h1>
+            <p className="text-lg md:text-xl text-slate-200 max-w-2xl leading-8 mb-8">
+              A secure campus platform to report, discover and recover lost belongings within the CHRIST University community.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-3">
+              <Link to="/login" className="min-h-12 px-6 py-3.5 rounded-[10px] bg-[#C5A059] hover:bg-[#B18E47] text-[#0B2343] font-bold text-center transition-colors">
+                Report Lost Item
+              </Link>
+              <Link to="/login" className="min-h-12 px-6 py-3.5 rounded-[10px] border border-white/60 hover:bg-white hover:text-[#0B2343] text-white font-bold text-center transition-colors">
+                Report Found Item
+              </Link>
+            </div>
+            <Link to="/login" className="inline-flex items-center gap-2 mt-5 text-sm font-semibold text-slate-200 hover:text-white">
+              Browse Recently Reported Items <ChevronRight size={16} />
+            </Link>
+          </div>
 
-      <div className="grid md:grid-cols-3 gap-4 w-full mb-12">
-        <div className="glass-card p-4 rounded-2xl border dark:border-slate-800 text-left">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-indigo-600 dark:text-indigo-400">Campus Verified</p>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">Every claim is reviewed by coordinators and linked to the right campus office.</p>
+          <div className="hidden lg:block">
+            <div className="ml-auto w-[420px] rounded-[16px] border border-white/15 bg-white/10 p-6 backdrop-blur-sm">
+              <div className="flex items-center gap-3 border-b border-white/15 pb-5">
+                <div className="w-12 h-12 rounded-full bg-[#C5A059] text-[#0B2343] flex items-center justify-center font-bold">C</div>
+                <div>
+                  <p className="text-white font-bold">CampusFind</p>
+                  <p className="text-xs text-slate-300">Student Developed Prototype</p>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3 pt-5">
+                {[
+                  ["Verified", "University accounts"],
+                  ["Reviewed", "Administrator claims"],
+                  ["Private", "Confidential evidence"],
+                  ["Secure", "Controlled handover"],
+                ].map(([title, text]) => (
+                  <div key={title} className="rounded-[12px] bg-white/10 border border-white/10 p-4">
+                    <Shield size={18} className="text-[#DCC58F] mb-3" />
+                    <p className="text-sm font-bold text-white">{title}</p>
+                    <p className="text-xs text-slate-300 mt-1">{text}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
-        <div className="glass-card p-4 rounded-2xl border dark:border-slate-800 text-left">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-indigo-600 dark:text-indigo-400">Student Friendly</p>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">Fast search, status tracking, and simple recovery steps for students and staff.</p>
-        </div>
-        <div className="glass-card p-4 rounded-2xl border dark:border-slate-800 text-left">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-indigo-600 dark:text-indigo-400">Secure Handover</p>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">QR verification and audit history keep returned items accountable and transparent.</p>
-        </div>
-      </div>
+      </section>
 
-      <div className="grid md:grid-cols-3 gap-6 w-full mt-8">
-        <div className="glass-card p-6 rounded-2xl border dark:border-slate-800 text-left">
-          <h3 className="font-bold text-lg text-slate-900 dark:text-white mb-2 flex items-center gap-2">
-            <Shield size={18} className="text-indigo-600" /> Secure Claims
-          </h3>
-          <p className="text-sm text-slate-600 dark:text-slate-400">Claims require verification lists and side-by-side coordinator proof validation.</p>
+      <section className="relative -mt-8 px-6 md:px-10">
+        <div className="max-w-7xl mx-auto grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-5">
+          {([
+            { label: "Lost Items Reported", value: stats.lost_items, Icon: Search },
+            { label: "Found Items Reported", value: stats.found_items, Icon: Award },
+            { label: "Successfully Recovered", value: stats.recovered_items, Icon: CheckCircle },
+            { label: "Active Reports", value: stats.active_listings, Icon: Activity },
+          ] as const).map(({ label, value, Icon }) => (
+            <div key={label} className="bg-white border border-[#E2E8F0] rounded-[14px] p-5 md:p-6 shadow-[0_10px_30px_rgba(11,35,67,.08)]">
+              <Icon size={20} className="text-[#174A8B] mb-4" />
+              <p className="text-2xl md:text-3xl font-extrabold text-[#10243E]">{value}</p>
+              <p className="text-xs md:text-sm text-[#64748B] mt-1">{label}</p>
+            </div>
+          ))}
         </div>
-        <div className="glass-card p-6 rounded-2xl border dark:border-slate-800 text-left">
-          <h3 className="font-bold text-lg text-slate-900 dark:text-white mb-2 flex items-center gap-2">
-            <Activity size={18} className="text-indigo-600" /> AI Matches
-          </h3>
-          <p className="text-sm text-slate-600 dark:text-slate-400">Our heuristic algorithm calculates matching scores dynamically based on descriptions and locations.</p>
+      </section>
+
+      <section id="how-it-works" className="max-w-7xl mx-auto px-6 md:px-10 py-20">
+        <div className="text-center mb-12">
+          <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#174A8B] mb-3">A Clear Process</p>
+          <h2 className="institutional-heading text-3xl md:text-4xl text-[#10243E]">How It Works</h2>
         </div>
-        <div className="glass-card p-6 rounded-2xl border dark:border-slate-800 text-left">
-          <h3 className="font-bold text-lg text-slate-900 dark:text-white mb-2 flex items-center gap-2">
-            <Award size={18} className="text-indigo-600" /> Audit Logged
-          </h3>
-          <p className="text-sm text-slate-600 dark:text-slate-400">Every single workflow status update generates a permanent system audit trace.</p>
+        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-5">
+          {([
+            { number: "01", title: "Report", text: "Submit information about a lost or found belonging.", Icon: PlusCircle },
+            { number: "02", title: "Discover", text: "Browse listings and receive potential matches.", Icon: Search },
+            { number: "03", title: "Verify", text: "Submit ownership evidence for administrator review.", Icon: Shield },
+            { number: "04", title: "Recover", text: "Collect the verified item from the designated office.", Icon: CheckCircle },
+          ] as const).map(({ number, title, text, Icon }) => (
+            <div key={title} className="card border border-[#E2E8F0] p-6">
+              <div className="flex items-center justify-between mb-6">
+                <span className="institutional-heading text-2xl text-[#C5A059]">{number}</span>
+                <Icon size={22} className="text-[#174A8B]" />
+              </div>
+              <h3 className="font-bold text-lg text-[#10243E] mb-2">{title}</h3>
+              <p className="text-sm text-[#64748B] leading-6">{text}</p>
+            </div>
+          ))}
         </div>
-      </div>
-    </div>
+      </section>
+
+      <section id="about" className="bg-white border-y border-[#E2E8F0]">
+        <div className="max-w-7xl mx-auto px-6 md:px-10 py-16">
+          <div className="grid lg:grid-cols-[.8fr_1.2fr] gap-10 items-center">
+            <div>
+              <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#174A8B] mb-3">Browse Categories</p>
+              <h2 className="institutional-heading text-3xl text-[#10243E]">Find Items Faster</h2>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+              {["Electronics","ID Cards","Wallets","Books","Keys","Bags","Documents","Accessories","Clothing","Water Bottles","Jewellery","Others"].map((category) => (
+                <Link key={category} to="/login" className="border border-[#E2E8F0] rounded-[12px] px-4 py-4 text-sm font-semibold text-[#475569] hover:border-[#174A8B] hover:text-[#174A8B] bg-[#F6F8FC] text-center">
+                  {category}
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="faq" className="max-w-4xl mx-auto px-6 md:px-10 py-20">
+        <div className="text-center mb-10">
+          <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#174A8B] mb-3">Frequently Asked Questions</p>
+          <h2 className="institutional-heading text-3xl text-[#10243E]">Need Help?</h2>
+        </div>
+        <div className="space-y-3">
+          {[
+            ["Who can use CampusFind?", "Registered students and authorised university staff can use the portal."],
+            ["How are ownership claims approved?", "Administrators review submitted evidence and supporting documents before approval."],
+            ["Can I report an item before logging in?", "You must sign in using a registered university account before submitting reports or claims."],
+          ].map(([question, answer], index) => (
+            <div key={question} className="border border-[#E2E8F0] rounded-[12px] bg-white overflow-hidden">
+              <button type="button" onClick={() => setOpenFaq(openFaq === index ? -1 : index)} className="w-full min-h-14 px-5 flex items-center justify-between text-left font-bold text-sm text-[#10243E]" aria-expanded={openFaq === index}>
+                {question}
+                <ChevronRight size={18} className={`transition-transform ${openFaq === index ? "rotate-90" : ""}`} />
+              </button>
+              {openFaq === index && <p className="px-5 pb-5 text-sm text-[#64748B] leading-6">{answer}</p>}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <footer id="contact" className="bg-[#0B2343] text-white">
+        <div className="max-w-7xl mx-auto px-6 md:px-10 py-12 grid md:grid-cols-4 gap-8">
+          <div>
+            <p className="font-bold text-lg">CHRIST Lost &amp; Found</p>
+            <p className="text-sm text-slate-300 mt-3 leading-6">Reconnecting People with Their Belongings.</p>
+            <p className="text-xs text-slate-400 mt-5">Student-developed prototype. Official university approval pending.</p>
+          </div>
+          <div>
+            <p className="font-bold mb-3">Portal</p>
+            <div className="flex flex-col gap-2 text-sm text-slate-300">
+              <Link to="/login">Browse Items</Link><Link to="/login">Report an Item</Link><Link to="/login">Track a Claim</Link>
+            </div>
+          </div>
+          <div>
+            <p className="font-bold mb-3">Support</p>
+            <div className="flex flex-col gap-2 text-sm text-slate-300">
+              <a href="#faq">Help Centre</a><a href="#faq">Privacy</a><a href="#faq">Terms of Use</a>
+            </div>
+          </div>
+          <div>
+            <p className="font-bold mb-3">CHRIST University</p>
+            <p className="text-sm text-slate-300">Lost &amp; Found student service portal.</p>
+          </div>
+        </div>
+      </footer>
+    </main>
   );
 }
 
@@ -434,13 +566,14 @@ function AuthPage({ onLogin, onRegister }: { onLogin: (email: string, pass: stri
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
-  const [role, setRole] = useState("student");
+  const [showPassword, setShowPassword] = useState(false);
+  const [remember, setRemember] = useState(false);
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isRegister) {
-      await onRegister(fullName, email, password, role);
+      await onRegister(fullName, email, password, "student");
       setIsRegister(false);
     } else {
       await onLogin(email, password);
@@ -449,103 +582,86 @@ function AuthPage({ onLogin, onRegister }: { onLogin: (email: string, pass: stri
   };
 
   return (
-    <div className="flex-1 flex justify-center items-center p-6">
-      <div className="w-full max-w-md glass-card border dark:border-slate-800 p-8 rounded-3xl shadow-2xl relative overflow-hidden">
-        {/* Glow effect */}
-        <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500"></div>
-        
-        <h2 className="text-3xl font-extrabold text-slate-900 dark:text-white mb-2">
-          {isRegister ? "Create Account" : "Welcome Back"}
-        </h2>
-        <p className="text-sm text-slate-500 dark:text-slate-400 mb-8">
-          {isRegister ? "Register to start reporting or claiming items." : "Sign in to access your dashboard."}
-        </p>
+    <main className="flex-1 min-h-[calc(100vh-140px)] grid lg:grid-cols-2 bg-white">
+      <section className="navy-pattern hidden lg:flex flex-col justify-between p-12 xl:p-16 text-white">
+        <Link to="/" className="flex items-center gap-3">
+          <div className="w-12 h-12 rounded-full border-2 border-[#C5A059] bg-white text-[#0B2343] flex items-center justify-center font-bold">C</div>
+          <div>
+            <p className="font-bold">CHRIST Lost &amp; Found</p>
+            <p className="text-xs text-slate-300 mt-1">CHRIST (Deemed to be University)</p>
+          </div>
+        </Link>
+        <div className="max-w-xl">
+          <p className="text-[#DCC58F] text-xs uppercase tracking-[0.18em] font-bold mb-5">Campus Service Portal</p>
+          <h1 className="institutional-heading text-5xl leading-tight">Reconnecting People with Their Belongings.</h1>
+          <p className="text-slate-300 mt-6 leading-8">
+            A secure, administrator-reviewed platform for reporting, discovering and recovering belongings across campus.
+          </p>
+        </div>
+        <p className="text-xs text-slate-400">Student-developed prototype — official university approval pending.</p>
+      </section>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-          {isRegister && (
+      <section className="flex items-center justify-center px-5 sm:px-10 py-12">
+        <div className="w-full max-w-md">
+          <div className="mb-8">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#174A8B] mb-3">{isRegister ? "Create Account" : "Secure Account Access"}</p>
+            <h2 className="institutional-heading text-4xl text-[#10243E]">{isRegister ? "Student Registration" : "Welcome Back"}</h2>
+            <p className="text-sm text-[#64748B] mt-3">
+              {isRegister ? "Create an account using your registered university email address." : "Sign in using your registered university email address."}
+            </p>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-5">
+            {isRegister && (
+              <div>
+                <label className="block text-sm font-bold text-[#10243E] mb-2">Full name</label>
+                <input type="text" value={fullName} onChange={(e) => setFullName(e.target.value)} required placeholder="Enter your full name"
+                  className="w-full h-12 px-4 border border-[#CBD5E1] rounded-[10px] outline-none focus:border-[#174A8B] focus:ring-2 focus:ring-[#174A8B]/10" />
+              </div>
+            )}
             <div>
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1.5">Full Name</label>
-              <input 
-                type="text" 
-                value={fullName} 
-                onChange={(e) => setFullName(e.target.value)} 
-                required 
-                className="w-full px-4 py-3 rounded-xl border dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-600 bg-white/50 dark:bg-slate-900/50"
-                placeholder="Alex Finder"
-              />
+              <label className="block text-sm font-bold text-[#10243E] mb-2">College email address</label>
+              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="name@christuniversity.in"
+                className="w-full h-12 px-4 border border-[#CBD5E1] rounded-[10px] outline-none focus:border-[#174A8B] focus:ring-2 focus:ring-[#174A8B]/10" />
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-[#10243E] mb-2">Password</label>
+              <div className="relative">
+                <input type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} required placeholder="Enter your password"
+                  className="w-full h-12 px-4 pr-12 border border-[#CBD5E1] rounded-[10px] outline-none focus:border-[#174A8B] focus:ring-2 focus:ring-[#174A8B]/10" />
+                <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-[#64748B]" aria-label="Show or hide password">
+                  {showPassword ? "Hide" : "Show"}
+                </button>
+              </div>
+            </div>
+            {!isRegister && (
+              <div className="flex items-center justify-between gap-4 text-sm">
+                <label className="flex items-center gap-2 text-[#475569]">
+                  <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="accent-[#174A8B]" />
+                  Remember me
+                </label>
+                <button type="button" className="font-bold text-[#174A8B]">Forgot password?</button>
+              </div>
+            )}
+            <button type="submit" className="w-full h-12 rounded-[10px] bg-[#174A8B] hover:bg-[#0B2343] text-white font-bold transition-colors">
+              {isRegister ? "Create Account" : "Login"}
+            </button>
+          </form>
+
+          <div className="mt-6 text-center text-sm text-[#64748B]">
+            {isRegister ? "Already have an account?" : "New to the portal?"}{" "}
+            <button type="button" onClick={() => setIsRegister(!isRegister)} className="font-bold text-[#174A8B]">
+              {isRegister ? "Login" : "Create account"}
+            </button>
+          </div>
+          {!isRegister && (
+            <div className="mt-5 border-t border-[#E2E8F0] pt-5 text-center">
+              <button type="button" className="text-sm font-semibold text-[#475569]">Separate administrator login</button>
             </div>
           )}
-
-          <div>
-            <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1.5">Email Address</label>
-            <input 
-              type="email" 
-              value={email} 
-              onChange={(e) => setEmail(e.target.value)} 
-              required 
-              className="w-full px-4 py-3 rounded-xl border dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-600 bg-white/50 dark:bg-slate-900/50"
-              placeholder="name@example.edu"
-            />
-          </div>
-
-          <div>
-            <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1.5">Password</label>
-            <input 
-              type="password" 
-              value={password} 
-              onChange={(e) => setPassword(e.target.value)} 
-              required 
-              className="w-full px-4 py-3 rounded-xl border dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-600 bg-white/50 dark:bg-slate-900/50"
-              placeholder="••••••••"
-            />
-          </div>
-
-          {isRegister && (
-            <div>
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1.5">System Role</label>
-              <select 
-                value={role} 
-                onChange={(e) => setRole(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl border dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-600 bg-white/50 dark:bg-slate-900/50"
-              >
-                <option value="student">Student</option>
-                <option value="coordinator">Coordinator</option>
-                <option value="admin">Administrator</option>
-              </select>
-            </div>
-          )}
-
-          <button 
-            type="submit"
-            className="w-full py-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl transition-all shadow-md shadow-indigo-600/10 mt-4"
-          >
-            {isRegister ? "Sign Up" : "Log In"}
-          </button>
-        </form>
-
-        <p className="mt-8 text-center text-sm text-slate-500">
-          {isRegister ? "Already have an account?" : "New to the portal?"}{" "}
-          <button 
-            onClick={() => setIsRegister(!isRegister)}
-            className="font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
-          >
-            {isRegister ? "Log In" : "Register"}
-          </button>
-        </p>
-
-        {/* Quick Credentials Info helper */}
-        {!isRegister && (
-          <div className="mt-6 p-4 rounded-xl border dark:border-slate-800 bg-indigo-50/30 dark:bg-indigo-950/10 text-xs text-slate-500">
-            <span className="font-semibold text-indigo-600 dark:text-indigo-400 block mb-1">Pre-seeded Test Accounts:</span>
-            <ul className="list-disc pl-4 space-y-1">
-              <li>Student: <span className="font-mono">student1@example.edu</span> / <span className="font-mono">studentpass</span></li>
-              <li>Coordinator: <span className="font-mono">coord@example.edu</span> / <span className="font-mono">coordpass</span></li>
-              <li>Admin: <span className="font-mono">admin@example.edu</span> / <span className="font-mono">adminpass</span></li>
-            </ul>
-          </div>
-        )}
-      </div>
-    </div>
+        </div>
+      </section>
+    </main>
   );
 }
 
@@ -608,32 +724,23 @@ function Dashboard({ user, showToast }: { user: any; showToast: any }) {
     );
   }
 
-  const COLORS = ['#4f46e5', '#818cf8', '#a7f3d0', '#f43f5e', '#fbbf24', '#ec4899'];
+  const COLORS = ['#174A8B', '#C5A059', '#15803D', '#D97706', '#64748B', '#DC2626'];
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h2 className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-            Dashboard
+          <h2 className="institutional-heading text-3xl md:text-4xl text-[#10243E]">
+            Welcome back, {user.full_name?.split(" ")[0] || "Student"}!
           </h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 capitalize">
-            {user.role} workspace overview
+          <p className="text-sm text-[#64748B] mt-2">
+            Manage your reports, track claims and discover matching items across campus.
           </p>
         </div>
-        <div className="rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-600 to-blue-700 px-4 py-3 text-white shadow-lg">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-indigo-100">Christ Deemed to be University</p>
-          <p className="text-sm font-semibold mt-1">Campus lost & found operations center</p>
+        <div className="flex gap-3">
+          <Link to="/report" className="px-4 py-2.5 rounded-[10px] border border-[#CBD5E1] bg-white text-[#174A8B] text-sm font-bold">Report Lost</Link>
+          <Link to="/report" className="px-4 py-2.5 rounded-[10px] bg-[#174A8B] text-white text-sm font-bold">Report Found</Link>
         </div>
-        {user.role !== "student" && (
-          <button 
-            onClick={handleDownloadReport}
-            className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold shadow-md flex items-center gap-2 transition-all self-start md:self-auto"
-          >
-            <FileText size={18} />
-            Generate PDF Audit
-          </button>
-        )}
       </div>
 
       {/* Stats Cards */}

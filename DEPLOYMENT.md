@@ -1,6 +1,6 @@
 # Production Deployment Instructions
 
-Follow these steps to deploy the Guardian Lost & Found Portal to production.
+Follow these steps to deploy the CampusFind Lost and Found Portal to production.
 
 ---
 

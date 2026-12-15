@@ -1,12 +1,13 @@
 @echo off
-:: Guardian Dev Environment Startup Script
+:: CampusFind Development Environment Startup Script
 :: This script checks pre-requisites, installs dependencies, runs seed if database is missing, and launches both backend and frontend.
 
 setlocal enabledelayedexpansion
+cd /d "%~dp0"
 
 cls
 echo =======================================================================
-echo          GUARDIAN: CAMPUS LOST ^& FOUND SaaS PORTAL LAUNCHER
+echo          CAMPUSFIND: CHRIST UNIVERSITY LOST ^& FOUND PORTAL
 echo =======================================================================
 echo.
 
@@ -50,11 +51,21 @@ if not exist .venv (
     )
 )
 
-:: Activate virtual environment
-echo [INFO] Activating virtual environment...
-call .venv\Scripts\activate
-if !errorlevel! neq 0 (
-    echo [ERROR] Failed to activate virtual environment.
+:: Repair an environment whose base Python installation was moved or removed
+".venv\Scripts\python.exe" --version >nul 2>nul
+if errorlevel 1 (
+    echo [INFO] Backend virtual environment is stale. Rebuilding it with the available Python...
+    python -m venv --clear .venv
+    if !errorlevel! neq 0 (
+        echo [ERROR] Failed to rebuild the backend virtual environment.
+        cd ..
+        pause
+        exit /b 1
+    )
+)
+".venv\Scripts\python.exe" --version
+if errorlevel 1 (
+    echo [ERROR] Backend virtual environment is still unusable.
     cd ..
     pause
     exit /b 1
@@ -62,7 +73,7 @@ if !errorlevel! neq 0 (
 
 :: Install requirements
 echo [INFO] Verifying backend dependencies...
-python -m pip install -r requirements.txt
+".venv\Scripts\python.exe" -m pip install -r requirements.txt
 if !errorlevel! neq 0 (
     echo [ERROR] Failed to install backend dependencies.
     cd ..
@@ -73,7 +84,7 @@ if !errorlevel! neq 0 (
 :: Check if database needs seeding
 if not exist data\lostfound.db (
     echo [INFO] Database file 'data/lostfound.db' not found. Seeding database...
-    python -m app.seed
+    ".venv\Scripts\python.exe" -m app.seed
     if !errorlevel! neq 0 (
         echo [WARNING] Failed to seed database. The app may start with an empty or missing database.
     )
@@ -109,10 +120,10 @@ echo.
 echo [5/5] Launching Guardian servers...
 
 :: Launch backend in a separate terminal window
-start "Guardian Backend (FastAPI)" cmd /k "cd backend && call .venv\Scripts\activate && uvicorn app.main:app --reload --port 8000"
+start "CampusFind Backend (FastAPI)" cmd /k "cd /d backend && .venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000"
 
 :: Launch frontend in a separate terminal window
-start "Guardian Frontend (React/Vite)" cmd /k "cd frontend && call npm run dev"
+start "CampusFind Frontend (React/Vite)" cmd /k "cd frontend && call npm run dev"
 
 echo.
 echo =======================================================================
@@ -130,5 +141,5 @@ pause >nul
 start http://localhost:5173
 
 echo.
-echo Launch process complete. Enjoy developing Guardian!
+echo Launch process complete. Open CampusFind and begin development.
 timeout /t 5 >nul

@@ -1,0 +1,43 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: campusfind
+      POSTGRES_USER: campusfind
+      POSTGRES_PASSWORD: change-me
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "8025:8025"
+      - "1025:1025"
+
+  backend:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://campusfind:change-me@postgres:5432/campusfind
+      SECRET_KEY: replace-with-a-long-random-secret
+      ALLOWED_EMAIL_DOMAINS: christuniversity.in,btech.christuniversity.in
+    depends_on:
+      - postgres
+      - mailpit
+    ports:
+      - "8000:8000"
+
+  frontend:
+    image: node:20-alpine
+    working_dir: /app
+    volumes:
+      - ./frontend:/app
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    depends_on:
+      - backend
+    ports:
+      - "5173:5173"
+
+volumes:
+  postgres_data:
