@@ -1,7 +1,7 @@
 # CampusFind Team Responsibilities and Progress
 
 **Project:** CHRIST University Lost and Found Portal  
-**Progress reviewed:** 16 December 2026  
+**Progress reviewed:** 17 December 2026
 **Status:** Student-developed prototype; not approved for production deployment.
 
 This document records the team assignments and an implementation snapshot based on the repository at the review date. “Implemented” means there is working code evidence in the current project; it does not mean production-ready or fully tested.
@@ -29,6 +29,14 @@ This document records the team assignments and an implementation snapshot based 
 - Student, Faculty, Coordinator, and Admin roles are supported. Public registration creates Student accounts; an Admin can assign Faculty or Coordinator access.
 - Item and claim APIs exist, but the complete workflows and final integration testing remain incomplete.
 
+### Remaining work
+
+- Confirm whether to keep the repository's FastAPI/SQLAlchemy stack or migrate to the originally assigned Node.js/Express/MongoDB stack before extending the backend.
+- Complete the database migration history and define a repeatable production migration process.
+- Finish backend/frontend integration for the outstanding collection and charity workflows with the responsible team members.
+- Review authentication, session/CSRF protections, account provisioning, and deployment configuration before any real-world use.
+- Expand backend/API tests and coordinate end-to-end integration testing.
+
 ## 2. Sasmita — Student and Faculty Module
 
 ### Responsibilities
@@ -54,6 +62,13 @@ This document records the team assignments and an implementation snapshot based 
 - Faculty uses the same member UI and claim/report permissions as Student; an Admin assigns Faculty roles. There is no separate faculty-specific screen or self-service Faculty signup.
 - The app does not schedule collection appointments. If no approved collection location is recorded, the UI says so rather than inventing collection instructions. The status stepper reflects current status; it is not an event-history audit timeline.
 
+### Remaining work
+
+- Coordinate with Ashle on collection scheduling; the member UI currently shows a collection location when one is recorded, but does not show or manage appointments.
+- Confirm with the team whether Faculty needs a distinct screen or permissions; currently Faculty uses the Student member flows.
+- Work with Ann on end-to-end and responsive-device testing of reporting, browsing, claims, evidence uploads, and status display.
+- Add a historical claim-status timeline only if the team requires an audit history in the member interface; the current stepper shows the present status, not past events.
+
 ## 3. Ashle — Admin Module
 
 ### Responsibilities
@@ -73,6 +88,13 @@ This document records the team assignments and an implementation snapshot based 
 - Item reporting includes a found-item option and image upload, but there is no dedicated end-to-end admin item inventory/moderation workflow.
 - Collection scheduling and collection-management workflows are not implemented.
 
+### Remaining work
+
+- Complete the admin-side item inventory and moderation flow, including review of found-item reports and their photos, locations, dates, and descriptions.
+- Implement collection appointment scheduling and management, including the collection details shown to the claimant.
+- Connect claim approval and item-return updates to the collection workflow, and coordinate member-facing behavior with Sasmita.
+- Add tests for admin moderation, claim decisions, and collection/return lifecycle actions.
+
 ## 4. Joshiny — Item Lifecycle and Charity Management
 
 ### Responsibilities
@@ -89,6 +111,13 @@ This document records the team assignments and an implementation snapshot based 
 ### Current progress: Not implemented
 
 The repository does not currently contain item-age or six-month eligibility calculations, charity status, charity handover records, or donation history.
+
+### Remaining work
+
+- Define and implement item-age tracking and the six-month unclaimed eligibility rule, including how eligibility is calculated and displayed.
+- Add an admin workflow to review and mark eligible items for charity.
+- Record charity handovers and provide a searchable donation/transfer history.
+- Coordinate item status and data-model changes with Rachel, and cover eligibility boundaries and handovers with tests.
 
 ## 5. Ann — UI/UX, Notifications, and Testing
 
@@ -110,6 +139,14 @@ The repository does not currently contain item-age or six-month eligibility calc
 - In-app notifications can be listed and marked read; some claim outcomes generate notifications.
 - Collection scheduling notifications, an end-to-end workflow test suite, a QA report, and demo screenshots are not present.
 - The backend currently has a small set of API tests; frontend build validation has been run, but broad responsive/device and Playwright workflow testing remains outstanding.
+
+### Remaining work
+
+- Complete and document end-to-end tests for registration/login, reporting, browsing, claim evidence, moderation, and item return.
+- Test responsive layouts and key workflows across supported browsers/devices; report and track defects.
+- Extend notifications to cover collection appointments and other workflow outcomes once those features are implemented.
+- Prepare a QA/test summary, current screenshots, and a prototype demonstration.
+- Review and address frontend lint warnings that affect maintainability, while keeping production build checks passing.
 
 ## Cross-project gaps and decisions
 
