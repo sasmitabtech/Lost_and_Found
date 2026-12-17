@@ -1,20 +1,25 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Query, UploadFile, File
 from sqlalchemy.orm import Session
-from sqlalchemy import or_, and_
+from sqlalchemy import or_
 from typing import List, Optional
-import shutil
 import os
 from datetime import date, datetime
 import secrets
 from pathlib import Path
 
 from app.core.database import get_db
-from app.core.security import get_current_user, RoleChecker
+from app.core.security import get_current_user
 from app.models.database import Item, User, Category, Building, AuditLog, Notification
-from app.schemas.pydantic_models import ItemCreate, ItemResponse, ItemUpdate, ChartDataPoint
+from app.schemas.pydantic_models import ItemCreate, ItemResponse, ItemUpdate, PublicItemResponse, ItemMatchResponse
 from app.core.config import settings
 
 router = APIRouter(prefix="/items", tags=["items"])
+MAX_PHOTO_SIZE = 5 * 1024 * 1024
+IMAGE_SIGNATURES = {
+    "image/jpeg": (".jpg", lambda data: data.startswith(b"\xff\xd8\xff")),
+    "image/png": (".png", lambda data: data.startswith(b"\x89PNG\r\n\x1a\n")),
+    "image/webp": (".webp", lambda data: len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP"),
+}
 
 @router.post("", response_model=ItemResponse, status_code=status.HTTP_201_CREATED)
 def create_item(item_in: ItemCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
@@ -67,13 +72,26 @@ def create_item(item_in: ItemCreate, db: Session = Depends(get_db), current_user
     db.commit()
     return db_item
 
-@router.get("", response_model=List[ItemResponse])
+@router.get("/mine", response_model=List[ItemResponse])
+def read_my_items(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return db.query(Item).filter(
+        Item.reporter_id == current_user.id,
+        Item.is_deleted == False,
+    ).order_by(Item.created_at.desc()).all()
+
+
+@router.get("", response_model=List[PublicItemResponse])
 def read_items(
     q: Optional[str] = Query(None, description="Search query in title or description"),
     status: Optional[str] = Query(None, description="Filter by status (lost, found, available, claimed, returned)"),
     category_id: Optional[int] = Query(None, description="Filter by category"),
     building_id: Optional[int] = Query(None, description="Filter by building"),
-    reporter_id: Optional[int] = Query(None, description="Filter by reporter ID"),
+    sort: str = Query("newest", pattern="^(newest|oldest)$"),
+    limit: int = Query(60, ge=1, le=100),
+    offset: int = Query(0, ge=0),
     db: Session = Depends(get_db)
 ):
     query = db.query(Item).filter(
@@ -86,7 +104,6 @@ def read_items(
             or_(
                 Item.title.ilike(f"%{q}%"),
                 Item.description.ilike(f"%{q}%"),
-                Item.unique_identifiers.ilike(f"%{q}%"),
                 Item.brand.ilike(f"%{q}%"),
                 Item.color.ilike(f"%{q}%")
             )
@@ -97,32 +114,46 @@ def read_items(
         query = query.filter(Item.category_id == category_id)
     if building_id:
         query = query.filter(Item.building_id == building_id)
-    if reporter_id:
-        query = query.filter(Item.reporter_id == reporter_id)
-        
-    return query.order_by(Item.created_at.desc()).all()
+    ordering = Item.created_at.asc() if sort == "oldest" else Item.created_at.desc()
+    return query.order_by(ordering).offset(offset).limit(limit).all()
 
 @router.post("/upload", response_model=dict)
-def upload_file(file: UploadFile = File(...)):
-    allowed_types = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
-    if file.content_type not in allowed_types:
-        raise HTTPException(status_code=400, detail="Only JPEG, PNG and WebP photographs are allowed")
-    if file.size is not None and file.size > 5 * 1024 * 1024:
+def upload_file(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+):
+    if current_user.role not in ["student", "faculty", "coordinator", "admin"]:
+        raise HTTPException(status_code=403, detail="Not authorized to upload item photographs")
+
+    content = file.file.read(MAX_PHOTO_SIZE + 1)
+    if len(content) > MAX_PHOTO_SIZE:
         raise HTTPException(status_code=400, detail="Photograph exceeds the 5 MB size limit")
 
+    detected_type = next(
+        (content_type for content_type, (_, matches) in IMAGE_SIGNATURES.items() if matches(content)),
+        None,
+    )
+    if detected_type is None or file.content_type != detected_type:
+        raise HTTPException(status_code=400, detail="Only valid JPEG, PNG and WebP photographs are allowed")
+
     os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
-    file_name = f"{secrets.token_hex(16)}{allowed_types[file.content_type]}"
+    extension = IMAGE_SIGNATURES[detected_type][0]
+    file_name = f"{secrets.token_hex(16)}{extension}"
     file_path = os.path.join(settings.UPLOAD_DIR, file_name)
-    
+
     with open(file_path, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
+        buffer.write(content)
         
     # Return path relative to server root
     return {"photo_url": f"/static/uploads/{file_name}"}
 
-@router.get("/{item_id}", response_model=ItemResponse)
+@router.get("/{item_id}", response_model=PublicItemResponse)
 def read_item(item_id: int, db: Session = Depends(get_db)):
-    item = db.query(Item).filter(Item.id == item_id, Item.is_deleted == False).first()
+    item = db.query(Item).filter(
+        Item.id == item_id,
+        Item.is_deleted == False,
+        Item.status.notin_(["pending_review", "rejected"]),
+    ).first()
     if not item:
         raise HTTPException(status_code=404, detail="Item not found")
     return item
@@ -143,6 +174,11 @@ def update_item(
         raise HTTPException(status_code=403, detail="Not authorized to update this item")
         
     update_data = item_update.model_dump(exclude_unset=True)
+    if current_user.role in ["student", "faculty"] and {
+        "status", "is_deleted", "storage_location"
+    }.intersection(update_data):
+        raise HTTPException(status_code=403, detail="Only staff can change moderation and collection fields")
+
     for field, value in update_data.items():
         setattr(item, field, value)
         
@@ -176,9 +212,13 @@ def delete_item(item_id: int, db: Session = Depends(get_db), current_user: User 
     return {"detail": "Item successfully deleted"}
 
 # AI-Assisted matching algorithm
-@router.get("/{item_id}/matches", response_model=List[dict])
+@router.get("/{item_id}/matches", response_model=List[ItemMatchResponse])
 def get_item_matches(item_id: int, db: Session = Depends(get_db)):
-    item = db.query(Item).filter(Item.id == item_id, Item.is_deleted == False).first()
+    item = db.query(Item).filter(
+        Item.id == item_id,
+        Item.is_deleted == False,
+        Item.status.notin_(["pending_review", "rejected"]),
+    ).first()
     if not item:
         raise HTTPException(status_code=404, detail="Item not found")
         
@@ -189,6 +229,7 @@ def get_item_matches(item_id: int, db: Session = Depends(get_db)):
     candidates = db.query(Item).filter(
         Item.id != item_id,
         Item.is_deleted == False,
+        Item.status.notin_(["pending_review", "rejected"]),
         Item.status.in_(target_status)
     ).all()
     

@@ -11,7 +11,7 @@ class User(Base):
     email = Column(String, unique=True, index=True, nullable=False)
     hashed_password = Column(String, nullable=False)
     full_name = Column(String, nullable=False)
-    role = Column(String, default="student", nullable=False)  # student, coordinator, admin
+    role = Column(String, default="student", nullable=False)  # student, faculty, coordinator, admin
     status = Column(String, default="active", nullable=False)  # active, suspended
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
@@ -91,6 +91,21 @@ class Claim(Base):
     # Relationships
     item = relationship("Item", back_populates="claims")
     claimer = relationship("User", back_populates="claims")
+    evidence = relationship("ClaimEvidence", back_populates="claim", cascade="all, delete-orphan")
+
+
+class ClaimEvidence(Base):
+    __tablename__ = "claim_evidence"
+
+    id = Column(Integer, primary_key=True, index=True)
+    claim_id = Column(Integer, ForeignKey("claims.id"), nullable=False, index=True)
+    original_name = Column(String, nullable=False)
+    storage_key = Column(String, unique=True, nullable=False)
+    content_type = Column(String, nullable=False)
+    file_size = Column(Integer, nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    claim = relationship("Claim", back_populates="evidence")
 
 class Notification(Base):
     __tablename__ = "notifications"

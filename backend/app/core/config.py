@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     
     # Storage upload path for local fallback
     UPLOAD_DIR: str = "static/uploads"
+    CLAIM_EVIDENCE_DIR: str = "private_uploads/claim_evidence"
     
     model_config = ConfigDict(case_sensitive=True)
 

@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 from typing import Optional, List
 from datetime import date, datetime
 
@@ -118,6 +118,33 @@ class ItemResponse(ItemBase):
     class Config:
         from_attributes = True
 
+
+class PublicItemResponse(BaseModel):
+    id: int
+    title: str
+    description: str
+    category_id: int
+    status: str
+    building_id: int
+    event_date: date
+    event_time: Optional[str] = None
+    color: Optional[str] = None
+    brand: Optional[str] = None
+    photo_url: Optional[str] = None
+    category: CategoryResponse
+    building: BuildingResponse
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class ItemMatchResponse(BaseModel):
+    item: PublicItemResponse
+    score: int
+    reasons: List[str]
+
 # Claim Schemas
 class ClaimCreate(BaseModel):
     description: str
@@ -131,6 +158,18 @@ class ClaimCreate(BaseModel):
 class ClaimUpdate(BaseModel):
     status: Optional[str] = None  # pending, approved, rejected, more_info
     rejection_reason: Optional[str] = None
+
+
+class ClaimEvidenceResponse(BaseModel):
+    id: int
+    original_name: str
+    content_type: str
+    file_size: int
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
 
 class ClaimResponse(BaseModel):
     id: int
@@ -147,10 +186,16 @@ class ClaimResponse(BaseModel):
     contact_number: Optional[str] = None
     created_at: datetime
     claimer: UserResponse
-    item: ItemResponse
+    item: PublicItemResponse
+    evidence: List[ClaimEvidenceResponse] = Field(default_factory=list)
+    collection_location: Optional[str] = None
 
     class Config:
         from_attributes = True
+
+
+class ClaimReviewResponse(ClaimResponse):
+    item: ItemResponse
 
 # Notification Schemas
 class NotificationResponse(BaseModel):

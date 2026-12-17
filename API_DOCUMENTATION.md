@@ -45,25 +45,33 @@ Below is a breakdown of the primary endpoints configured on the router.
 - **Method**: `GET`
 - **Query Params**:
   - `q`: Search keywords
-  - `status`: Filter by status (`lost`, `found`, `available`, `claimed`, `returned`)
+  - `status`: Filter by item status
   - `category_id`: Filter by Category ID
   - `building_id`: Filter by Building ID
-  - `reporter_id`: Filter by User ID
+  - `sort`: `newest` (default) or `oldest`
+  - `limit`: Maximum 100 results (default 60)
+  - `offset`: Pagination offset
+- **Access**: Returns moderated listing fields only; exact locations, reporter details, and private item identifiers are not returned.
 
-### 2. Create Lost/Found Report
+### 2. List My Reports
+- **URL**: `/api/items/mine`
+- **Method**: `GET`
+- **Access**: Authenticated reporter; includes reports pending review.
+
+### 3. Create Lost/Found Report
 - **URL**: `/api/items`
 - **Method**: `POST`
 - **Payload**: Pydantic schema matching Item details.
 
-### 3. Heuristic Matches Recommendation
+### 4. Heuristic Matches Recommendation
 - **URL**: `/api/items/{id}/matches`
 - **Method**: `GET`
 - **Response**: List of candidate matching items with scoring percentages.
 
-### 4. Upload Item Image
+### 5. Upload Item Image
 - **URL**: `/api/items/upload`
 - **Method**: `POST`
-- **Payload**: `Multipart/form-data` file upload.
+- **Payload**: Authenticated `Multipart/form-data` image upload (JPEG, PNG, or WebP; maximum 5 MB).
 
 ---
 
@@ -74,8 +82,19 @@ Below is a breakdown of the primary endpoints configured on the router.
 - **Method**: `POST`
 - **Query Params**: `item_id`
 - **Payload**: Pydantic schema containing explanation of ownership and verification checklist inputs.
+- **Access**: Student or Faculty account; only found/available items may be claimed.
 
-### 2. Update Claim Status (Coordinator Action)
+### 2. Upload Claim Evidence
+- **URL**: `/api/claims/{claim_id}/evidence`
+- **Method**: `POST`
+- **Payload**: Claimant-authenticated multipart file upload (JPEG, PNG, WebP, or PDF; maximum 5 MB per file and five files per claim).
+- **Download**: `GET /api/claims/evidence/{evidence_id}` is limited to the claimant and Coordinator/Admin reviewers.
+
+### 3. List My Claims / Review Claims
+- `GET /api/claims` returns the authenticated member’s claims.
+- `GET /api/claims/review` returns claims for authorized Coordinators/Admins.
+
+### 4. Update Claim Status (Coordinator Action)
 - **URL**: `/api/claims/{claim_id}`
 - **Method**: `PUT`
 - **Payload**:
@@ -86,7 +105,7 @@ Below is a breakdown of the primary endpoints configured on the router.
   }
   ```
 
-### 3. Complete Item Return (Coordinator Action)
+### 5. Complete Item Return (Coordinator Action)
 - **URL**: `/api/claims/{claim_id}/return`
 - **Method**: `POST`
 - **Response**: Closes claim, updates item status to `returned`.

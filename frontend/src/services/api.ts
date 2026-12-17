@@ -40,14 +40,20 @@ export const authService = {
 };
 
 export const itemService = {
-  getItems: async (filters: { q?: string; status?: string; category_id?: number; building_id?: number; reporter_id?: number } = {}) => {
+  getItems: async (filters: { q?: string; status?: string; category_id?: number; building_id?: number; sort?: string; limit?: number; offset?: number } = {}) => {
     const params = new URLSearchParams();
     if (filters.q) params.append("q", filters.q);
     if (filters.status) params.append("status", filters.status);
     if (filters.category_id) params.append("category_id", String(filters.category_id));
     if (filters.building_id) params.append("building_id", String(filters.building_id));
-    if (filters.reporter_id) params.append("reporter_id", String(filters.reporter_id));
+    if (filters.sort) params.append("sort", filters.sort);
+    if (filters.limit) params.append("limit", String(filters.limit));
+    if (filters.offset) params.append("offset", String(filters.offset));
     const response = await api.get(`/items?${params.toString()}`);
+    return response.data;
+  },
+  getMyItems: async () => {
+    const response = await api.get("/items/mine");
     return response.data;
   },
   getItem: async (id: number) => {
@@ -88,6 +94,11 @@ export const claimService = {
     const response = await api.get(url);
     return response.data;
   },
+  getClaimsForReview: async (status?: string) => {
+    const url = status ? `/claims/review?status=${status}` : "/claims/review";
+    const response = await api.get(url);
+    return response.data;
+  },
   getClaim: async (id: number) => {
     const response = await api.get(`/claims/${id}`);
     return response.data;
@@ -95,6 +106,25 @@ export const claimService = {
   createClaim: async (itemId: number, data: any) => {
     const response = await api.post(`/claims?item_id=${itemId}`, data);
     return response.data;
+  },
+  uploadEvidence: async (claimId: number, file: File) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    const response = await api.post(`/claims/${claimId}/evidence`, formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    return response.data;
+  },
+  downloadEvidence: async (evidenceId: number, fileName: string) => {
+    const response = await api.get(`/claims/evidence/${evidenceId}`, { responseType: "blob" });
+    const url = window.URL.createObjectURL(response.data);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
   },
   updateClaim: async (claimId: number, data: { status: string; rejection_reason?: string }) => {
     const response = await api.put(`/claims/${claimId}`, data);
@@ -155,6 +185,10 @@ export const analyticsService = {
   },
   getStats: async () => {
     const response = await api.get("/analytics/stats");
+    return response.data;
+  },
+  getMyStats: async () => {
+    const response = await api.get("/analytics/my-stats");
     return response.data;
   },
   getCategoryChart: async () => {

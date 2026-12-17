@@ -30,7 +30,7 @@ def update_user_status(
         user.status = status_update.status
         
     if status_update.role:
-        if status_update.role not in ["student", "coordinator", "admin"]:
+        if status_update.role not in ["student", "faculty", "coordinator", "admin"]:
             raise HTTPException(status_code=400, detail="Invalid role value")
         user.role = status_update.role
         

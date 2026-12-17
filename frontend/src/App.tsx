@@ -9,13 +9,13 @@ import {
   useSearchParams
 } from "react-router-dom";
 import { 
-  Search, Bell, User, PlusCircle, LogOut, CheckCircle, XCircle, Clock, 
-  Shield, Activity, FileText, Filter, Upload, MapPin, Calendar, Hash, 
-  Sun, Moon, Layers, Home, ClipboardList, Award, ChevronRight, BarChart2 
+  Search, Bell, PlusCircle, LogOut, CheckCircle, XCircle, Clock,
+  Shield, Activity, FileText, Upload, MapPin,
+  Layers, Home, ClipboardList, Award, ChevronRight, BarChart2
 } from "lucide-react";
 import { 
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
-  PieChart, Pie, Cell, LineChart, Line
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  PieChart, Pie, Cell
 } from "recharts";
 
 import { 
@@ -150,11 +150,22 @@ export default function App() {
                   <Route path="/dashboard" element={<Dashboard user={currentUser} showToast={showToast} />} />
                   <Route path="/browse" element={<BrowseItems user={currentUser} showToast={showToast} />} />
                   <Route path="/report" element={<ReportForm user={currentUser} showToast={showToast} />} />
-                  <Route path="/claims" element={<ClaimsList user={currentUser} showToast={showToast} />} />
+                  <Route path="/my-reports" element={
+                    ["student", "faculty"].includes(currentUser.role)
+                      ? <MyReports showToast={showToast} />
+                      : <Navigate to="/dashboard" />
+                  } />
+                  <Route path="/claims" element={
+                    ["student", "faculty"].includes(currentUser.role)
+                      ? <ClaimsList user={currentUser} showToast={showToast} />
+                      : <Navigate to="/dashboard" />
+                  } />
                   
                   {/* Coordinator & Admin Routes */}
                   <Route path="/verify-claims" element={
-                    currentUser.role !== "student" ? <VerifyClaims user={currentUser} showToast={showToast} /> : <Navigate to="/dashboard" />
+                    ["coordinator", "admin"].includes(currentUser.role)
+                      ? <VerifyClaims user={currentUser} showToast={showToast} />
+                      : <Navigate to="/dashboard" />
                   } />
                   
                   {/* Admin Only Routes */}
@@ -217,12 +228,10 @@ function Header({ user }: { user: any }) {
         <h1 className="text-lg md:text-xl font-bold tracking-tight text-[#10243E]">Campus Portal</h1>
         <p className="text-xs text-[#64748B] hidden sm:block">CHRIST (Deemed to be University)</p>
       </div>
-      <div className="hidden md:block w-full max-w-md mx-8">
-        <div className="h-10 bg-[#F6F8FC] border border-[#E2E8F0] rounded-[10px] px-3 flex items-center gap-2 text-[#94A3B8]">
+      <Link to="/browse" className="hidden md:flex w-full max-w-md mx-8 h-10 bg-[#F6F8FC] border border-[#E2E8F0] rounded-[10px] px-3 items-center gap-2 text-[#64748B] hover:border-[#174A8B]">
           <Search size={16} />
           <span className="text-sm">Search reports and items</span>
-        </div>
-      </div>
+      </Link>
       <div className="flex items-center gap-4 relative">
         <button 
           onClick={() => setShowNotifications(!showNotifications)}
@@ -280,12 +289,14 @@ function Header({ user }: { user: any }) {
 
 // --- Sidebar Navigation ---
 function Sidebar({ user, logout, theme, toggleTheme }: { user: any; logout: () => void; theme: string; toggleTheme: () => void }) {
+  const memberRoles = ["student", "faculty"];
   const navItems = [
-    { label: "Dashboard", path: "/dashboard", icon: Home, roles: ["student", "coordinator", "admin"] },
-    { label: "Browse Items", path: "/browse", icon: Search, roles: ["student", "coordinator", "admin"] },
-    { label: "Report Lost Item", path: "/report", icon: PlusCircle, roles: ["student", "coordinator", "admin"] },
-    { label: "Report Found Item", path: "/report", icon: PlusCircle, roles: ["student", "coordinator", "admin"] },
-    { label: "My Claims", path: "/claims", icon: ClipboardList, roles: ["student"] },
+    { label: "Dashboard", path: "/dashboard", icon: Home, roles: ["student", "faculty", "coordinator", "admin"] },
+    { label: "Browse Items", path: "/browse", icon: Search, roles: ["student", "faculty", "coordinator", "admin"] },
+    { label: "Report Lost Item", path: "/report", icon: PlusCircle, roles: ["student", "faculty", "coordinator", "admin"] },
+    { label: "Report Found Item", path: "/report", icon: PlusCircle, roles: ["student", "faculty", "coordinator", "admin"] },
+    { label: "My Reports", path: "/my-reports", icon: FileText, roles: memberRoles },
+    { label: "My Claims", path: "/claims", icon: ClipboardList, roles: memberRoles },
     { label: "Verify Claims", path: "/verify-claims", icon: Shield, roles: ["coordinator", "admin"] },
     { label: "Admin Console", path: "/admin", icon: Layers, roles: ["admin"] }
   ];
@@ -319,7 +330,9 @@ function Sidebar({ user, logout, theme, toggleTheme }: { user: any; logout: () =
       <Link to="/dashboard" className="flex flex-col items-center gap-1 text-[10px] font-bold text-[#174A8B]"><Home size={19} />Dashboard</Link>
       <Link to="/browse" className="flex flex-col items-center gap-1 text-[10px] font-bold text-[#64748B]"><Search size={19} />Browse</Link>
       <Link to="/report" className="w-12 h-12 -mt-5 rounded-full bg-[#174A8B] text-white flex items-center justify-center shadow-lg" aria-label="Report an item"><PlusCircle size={24} /></Link>
-      <Link to="/claims" className="flex flex-col items-center gap-1 text-[10px] font-bold text-[#64748B]"><ClipboardList size={19} />Claims</Link>
+      {memberRoles.includes(user.role)
+        ? <Link to="/claims" className="flex flex-col items-center gap-1 text-[10px] font-bold text-[#64748B]"><ClipboardList size={19} />Claims</Link>
+        : <Link to="/verify-claims" className="flex flex-col items-center gap-1 text-[10px] font-bold text-[#64748B]"><Shield size={19} />Claims</Link>}
       <button onClick={logout} className="flex flex-col items-center gap-1 text-[10px] font-bold text-[#64748B]"><LogOut size={19} />Logout</button>
     </nav>
     </>
@@ -670,10 +683,11 @@ function Dashboard({ user, showToast }: { user: any; showToast: any }) {
   const [stats, setStats] = useState<any>(null);
   const [chartData, setChartData] = useState<any[]>([]);
   const [categoryData, setCategoryData] = useState<any[]>([]);
-  const [buildingData, setBuildingData] = useState<any[]>([]);
-  const [claimData, setClaimData] = useState<any[]>([]);
+  const [recentReports, setRecentReports] = useState<any[]>([]);
+  const [recentClaims, setRecentClaims] = useState<any[]>([]);
   
   const [loading, setLoading] = useState(true);
+  const isMember = ["student", "faculty"].includes(user.role);
 
   useEffect(() => {
     loadDashboardData();
@@ -681,17 +695,25 @@ function Dashboard({ user, showToast }: { user: any; showToast: any }) {
 
   const loadDashboardData = async () => {
     try {
+      if (isMember) {
+        const [statsRes, reportsRes, claimsRes] = await Promise.all([
+          analyticsService.getMyStats(),
+          itemService.getMyItems(),
+          claimService.getClaims(),
+        ]);
+        setStats(statsRes);
+        setRecentReports(reportsRes.slice(0, 4));
+        setRecentClaims(claimsRes.slice(0, 4));
+        return;
+      }
+
       const statsRes = await analyticsService.getStats();
       const chartRes = await analyticsService.getMonthlyChart();
       const categoryRes = await analyticsService.getCategoryChart();
-      const buildingRes = await analyticsService.getBuildingChart();
-      const claimRes = await analyticsService.getClaimSuccessChart();
 
       setStats(statsRes);
       setChartData(chartRes);
       setCategoryData(categoryRes);
-      setBuildingData(buildingRes);
-      setClaimData(claimRes);
     } catch (err) {
       console.error(err);
       showToast("Error loading analytics data.", "error");
@@ -746,25 +768,25 @@ function Dashboard({ user, showToast }: { user: any; showToast: any }) {
       {/* Stats Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
         <div className="glass-card p-6 rounded-2xl border dark:border-slate-800 shadow-md hover:-translate-y-1 transition-all duration-300">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Lost Items</p>
-          <p className="text-3xl font-extrabold text-slate-900 dark:text-white mt-2">{stats.lost_items}</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{isMember ? "My Reports" : "Total Lost Items"}</p>
+          <p className="text-3xl font-extrabold text-slate-900 dark:text-white mt-2">{isMember ? stats.my_reports : stats.lost_items}</p>
         </div>
         <div className="glass-card p-6 rounded-2xl border dark:border-slate-800 shadow-md hover:-translate-y-1 transition-all duration-300">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Found Items</p>
-          <p className="text-3xl font-extrabold text-slate-900 dark:text-white mt-2">{stats.found_items}</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{isMember ? "My Claims" : "Total Found Items"}</p>
+          <p className="text-3xl font-extrabold text-slate-900 dark:text-white mt-2">{isMember ? stats.my_claims : stats.found_items}</p>
         </div>
         <div className="glass-card p-6 rounded-2xl border dark:border-slate-800 shadow-md hover:-translate-y-1 transition-all duration-300">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Claims</p>
-          <p className="text-3xl font-extrabold text-slate-900 dark:text-white mt-2">{stats.claim_requests}</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{isMember ? "Claims In Progress" : "Total Claims"}</p>
+          <p className="text-3xl font-extrabold text-slate-900 dark:text-white mt-2">{isMember ? stats.pending_claims : stats.claim_requests}</p>
         </div>
         <div className="glass-card p-6 rounded-2xl border dark:border-slate-800 shadow-md hover:-translate-y-1 transition-all duration-300">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Successfully Returned</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{isMember ? "My Items Returned" : "Successfully Returned"}</p>
           <p className="text-3xl font-extrabold text-green-600 dark:text-green-400 mt-2">{stats.items_returned}</p>
         </div>
       </div>
 
       {/* Admin stats */}
-      {user.role === "admin" && (
+      {!isMember && user.role === "admin" && (
         <div className="grid grid-cols-2 md:grid-cols-3 gap-6 bg-slate-100 dark:bg-slate-900/50 p-6 rounded-2xl border dark:border-slate-800">
           <div>
             <span className="text-xs text-slate-500 uppercase tracking-wider block">Total Users</span>
@@ -781,8 +803,47 @@ function Dashboard({ user, showToast }: { user: any; showToast: any }) {
         </div>
       )}
 
+      {isMember && (
+        <div className="grid lg:grid-cols-2 gap-6">
+          <section className="glass-card p-6 rounded-3xl border dark:border-slate-800">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-bold text-slate-950 dark:text-white">Recent Reports</h3>
+              <Link to="/my-reports" className="text-xs font-semibold text-indigo-600">View all</Link>
+            </div>
+            {recentReports.length === 0 ? (
+              <p className="text-sm text-slate-500">You haven’t submitted a report yet.</p>
+            ) : recentReports.map((item) => (
+              <div key={item.id} className="flex items-center justify-between gap-3 border-t dark:border-slate-800 py-3">
+                <div className="min-w-0">
+                  <p className="font-semibold text-sm truncate dark:text-white">{item.title}</p>
+                  <p className="text-xs text-slate-500">{item.category.name} · {new Date(item.event_date).toLocaleDateString()}</p>
+                </div>
+                <span className="text-[10px] uppercase font-bold text-slate-500">{item.status.replace(/_/g, " ")}</span>
+              </div>
+            ))}
+          </section>
+          <section className="glass-card p-6 rounded-3xl border dark:border-slate-800">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-bold text-slate-950 dark:text-white">Recent Claims</h3>
+              <Link to="/claims" className="text-xs font-semibold text-indigo-600">Track claims</Link>
+            </div>
+            {recentClaims.length === 0 ? (
+              <p className="text-sm text-slate-500">You haven’t submitted a claim yet.</p>
+            ) : recentClaims.map((claim) => (
+              <div key={claim.id} className="flex items-center justify-between gap-3 border-t dark:border-slate-800 py-3">
+                <div className="min-w-0">
+                  <p className="font-semibold text-sm truncate dark:text-white">{claim.item.title}</p>
+                  <p className="text-xs text-slate-500">Submitted {new Date(claim.created_at).toLocaleDateString()}</p>
+                </div>
+                <span className="text-[10px] uppercase font-bold text-slate-500">{claim.status.replace(/_/g, " ")}</span>
+              </div>
+            ))}
+          </section>
+        </div>
+      )}
+
       {/* Visual Analytics */}
-      <div className="grid lg:grid-cols-3 gap-6">
+      {!isMember && <div className="grid lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 glass-card p-6 rounded-3xl border dark:border-slate-800 min-h-[300px]">
           <h3 className="font-bold text-slate-950 dark:text-white mb-6 flex items-center gap-2">
             <BarChart2 size={18} className="text-indigo-600" /> Monthly Item Submissions
@@ -829,37 +890,80 @@ function Dashboard({ user, showToast }: { user: any; showToast: any }) {
             )}
           </div>
         </div>
-      </div>
-      
-      {/* Student Honest Leaderboard quick view */}
-      <div className="glass-card p-6 rounded-3xl border dark:border-slate-800">
-        <h3 className="font-bold text-slate-950 dark:text-white mb-4 flex items-center gap-2">
-          <Award size={18} className="text-amber-500" /> Student Honesty Leaderboard
-        </h3>
-        <p className="text-xs text-slate-500 mb-6">Celebrating students who submit found items to help coordinate pickups.</p>
-        <div className="space-y-4">
-          <div className="flex items-center justify-between p-3.5 border dark:border-slate-800 rounded-xl bg-slate-50 dark:bg-slate-900/30">
-            <div className="flex items-center gap-3">
-              <span className="font-bold text-amber-500">#1</span>
-              <div>
-                <p className="text-sm font-semibold dark:text-white">Alex Finder</p>
-                <p className="text-xs text-slate-500">Engineering major</p>
-              </div>
-            </div>
-            <span className="text-xs font-semibold px-3 py-1 bg-green-500/10 text-green-600 dark:text-green-400 rounded-full">3 found reports</span>
-          </div>
-          <div className="flex items-center justify-between p-3.5 border dark:border-slate-800 rounded-xl bg-slate-50 dark:bg-slate-900/30">
-            <div className="flex items-center gap-3">
-              <span className="font-bold text-slate-400">#2</span>
-              <div>
-                <p className="text-sm font-semibold dark:text-white">Sarah Jenkins</p>
-                <p className="text-xs text-slate-500">Arts department</p>
-              </div>
-            </div>
-            <span className="text-xs font-semibold px-3 py-1 bg-green-500/10 text-green-600 dark:text-green-400 rounded-full">1 found report</span>
-          </div>
+      </div>}
+    </div>
+  );
+}
+
+function MyReports({ showToast }: { showToast: any }) {
+  const [items, setItems] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const loadItems = () => itemService.getMyItems()
+    .then(setItems)
+    .catch(() => showToast("Could not load your reports.", "error"))
+    .finally(() => setLoading(false));
+
+  useEffect(() => {
+    loadItems();
+  }, []);
+
+  const handleWithdraw = async (itemId: number) => {
+    if (!window.confirm("Withdraw this pending report?")) return;
+    try {
+      await itemService.deleteItem(itemId);
+      showToast("Report withdrawn.", "success");
+      setLoading(true);
+      loadItems();
+    } catch (err: any) {
+      showToast(err.response?.data?.detail || "Could not withdraw the report.", "error");
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <h2 className="text-3xl font-extrabold text-slate-900 dark:text-white">My Reports</h2>
+          <p className="text-sm text-slate-500 mt-1">Track review and return status for items you reported.</p>
         </div>
+        <Link to="/report" className="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white">Report an item</Link>
       </div>
+      {loading ? <div className="h-64 skeleton rounded-2xl" /> : items.length === 0 ? (
+        <div className="glass-card rounded-3xl border p-12 text-center dark:border-slate-800">
+          <FileText size={36} className="mx-auto text-slate-400 mb-3" />
+          <p className="font-semibold dark:text-white">No reports yet</p>
+          <p className="text-sm text-slate-500 mt-1">Reports you submit will appear here, including items pending review.</p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {items.map((item) => (
+            <article key={item.id} className="glass-card rounded-2xl border p-5 dark:border-slate-800">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h3 className="font-bold text-slate-900 dark:text-white">{item.title}</h3>
+                  <p className="mt-1 text-xs text-slate-500">{item.category.name} · {item.building.name} · {new Date(item.event_date).toLocaleDateString()}</p>
+                  <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{item.description}</p>
+                </div>
+                <div className="flex items-center gap-2 self-start">
+                  <span className="rounded-full border px-3 py-1 text-xs font-bold uppercase text-slate-600 dark:text-slate-300">
+                    {item.status.replace(/_/g, " ")}
+                  </span>
+                  {item.status === "pending_review" && (
+                    <button
+                      type="button"
+                      onClick={() => handleWithdraw(item.id)}
+                      className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-950/30"
+                    >
+                      Withdraw
+                    </button>
+                  )}
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -886,8 +990,9 @@ function BrowseItems({ user, showToast }: { user: any; showToast: any }) {
   const [claimInside, setClaimInside] = useState("");
   const [claimLostDate, setClaimLostDate] = useState("");
   const [claimLostLocation, setClaimLostLocation] = useState("");
-  const [claimProofUrl, setClaimProofUrl] = useState("");
   const [claimContact, setClaimContact] = useState("");
+  const [claimEvidenceFiles, setClaimEvidenceFiles] = useState<File[]>([]);
+  const [submittingClaim, setSubmittingClaim] = useState(false);
 
   useEffect(() => {
     loadMetadata();
@@ -901,7 +1006,7 @@ function BrowseItems({ user, showToast }: { user: any; showToast: any }) {
       setCategories(cats);
       setBuildings(blds);
     } catch (err) {
-      console.error(err);
+      showToast("Could not load browse filters.", "error");
     }
   };
 
@@ -932,8 +1037,13 @@ function BrowseItems({ user, showToast }: { user: any; showToast: any }) {
     setStatusFilter("");
     setCategoryFilter("");
     setBuildingFilter("");
-    // load items is called dynamically by the reset trigger
-    setTimeout(loadItems, 50);
+    setSelectedItem(null);
+    setItems([]);
+    setLoading(true);
+    itemService.getItems({})
+      .then(setItems)
+      .catch(() => showToast("Error loading items.", "error"))
+      .finally(() => setLoading(false));
   };
 
   const handleSelectItem = async (item: any) => {
@@ -944,7 +1054,7 @@ function BrowseItems({ user, showToast }: { user: any; showToast: any }) {
       const matchRes = await itemService.getMatches(item.id);
       setMatches(matchRes);
     } catch (err) {
-      console.error(err);
+      showToast("Could not load possible item matches.", "error");
     }
   };
 
@@ -953,16 +1063,29 @@ function BrowseItems({ user, showToast }: { user: any; showToast: any }) {
     if (!selectedItem) return;
     
     try {
-      await claimService.createClaim(selectedItem.id, {
+      setSubmittingClaim(true);
+      const claim = await claimService.createClaim(selectedItem.id, {
         description: claimDescription,
         unique_features: claimFeatures,
         what_was_inside: claimInside || null,
         lost_date: claimLostDate || null,
         lost_location: claimLostLocation || null,
-        proof_url: claimProofUrl || null,
         contact_number: claimContact || null,
       });
-      showToast("Claim submitted successfully!");
+      const evidenceUploadErrors: string[] = [];
+      for (const file of claimEvidenceFiles) {
+        try {
+          await claimService.uploadEvidence(claim.id, file);
+        } catch (uploadError: any) {
+          evidenceUploadErrors.push(`${file.name}: ${uploadError.response?.data?.detail || "upload failed"}`);
+        }
+      }
+      showToast(
+        evidenceUploadErrors.length > 0
+          ? `Claim submitted. Evidence issue: ${evidenceUploadErrors.join("; ")}. Retry from My Claims.`
+          : "Claim and ownership evidence submitted successfully!",
+        evidenceUploadErrors.length > 0 ? "error" : "success",
+      );
       setShowClaimModal(false);
       setSelectedItem(null);
       loadItems();
@@ -973,11 +1096,27 @@ function BrowseItems({ user, showToast }: { user: any; showToast: any }) {
       setClaimInside("");
       setClaimLostDate("");
       setClaimLostLocation("");
-      setClaimProofUrl("");
       setClaimContact("");
+      setClaimEvidenceFiles([]);
     } catch (err: any) {
       showToast(err.response?.data?.detail || "Could not submit claim.", "error");
+    } finally {
+      setSubmittingClaim(false);
     }
+  };
+
+  const handleClaimEvidenceSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length > 5) {
+      showToast("Select up to five evidence files.", "error");
+    }
+    if (files.some((file) => file.size > 5 * 1024 * 1024)) {
+      showToast("Each evidence file must be 5 MB or smaller.", "error");
+      setClaimEvidenceFiles(files.filter((file) => file.size <= 5 * 1024 * 1024).slice(0, 5));
+      e.target.value = "";
+      return;
+    }
+    setClaimEvidenceFiles(files.slice(0, 5));
   };
 
   return (
@@ -1150,8 +1289,8 @@ function BrowseItems({ user, showToast }: { user: any; showToast: any }) {
                     <span className="font-semibold dark:text-white">{selectedItem.category.name}</span>
                   </div>
                   <div className="flex justify-between text-xs">
-                    <span className="text-slate-400">Location</span>
-                    <span className="font-semibold dark:text-white">{selectedItem.building.name} ({selectedItem.location_details})</span>
+                    <span className="text-slate-400">Building</span>
+                    <span className="font-semibold dark:text-white">{selectedItem.building.name}</span>
                   </div>
                   <div className="flex justify-between text-xs">
                     <span className="text-slate-400">Date</span>
@@ -1191,28 +1330,13 @@ function BrowseItems({ user, showToast }: { user: any; showToast: any }) {
                   </div>
                 )}
 
-                {/* QR Code generator */}
-                {(selectedItem.status === "available" || selectedItem.status === "found" || selectedItem.status === "claim_submitted" || selectedItem.status === "approved") && (
-                  <div className="border-t pt-4 dark:border-slate-800 space-y-2 flex flex-col items-center">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block self-start">Verification QR Code</span>
-                    <div className="p-2 bg-white rounded-xl border">
-                      <img 
-                        src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(window.location.origin + "/#/verify-claims?item_id=" + selectedItem.id)}`} 
-                        alt="QR Code" 
-                        className="w-28 h-28"
-                      />
-                    </div>
-                    <span className="text-[9px] text-slate-400">Scan at the desk to verify verification record</span>
-                  </div>
-                )}
-
                 {/* Claim Button */}
-                {(selectedItem.status === "available" || selectedItem.status === "found" || selectedItem.status === "lost") && user.role === "student" && (
+                {(selectedItem.status === "available" || selectedItem.status === "found") && ["student", "faculty"].includes(user.role) && (
                   <button 
                     onClick={() => setShowClaimModal(true)}
                     className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm transition-all shadow-md mt-4"
                   >
-                    {selectedItem.status === "lost" ? "Claim This Lost Item" : "Claim This Item"}
+                    Claim This Item
                   </button>
                 )}
               </div>
@@ -1225,10 +1349,8 @@ function BrowseItems({ user, showToast }: { user: any; showToast: any }) {
       {showClaimModal && selectedItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <div className="w-full max-w-lg glass-card border dark:border-slate-800 p-8 rounded-3xl shadow-2xl relative max-h-[90vh] overflow-y-auto">
-            <h3 className="text-2xl font-extrabold text-slate-950 dark:text-white mb-2">{selectedItem.status === "lost" ? "Lost Item Claim Request" : "Claim Application"}</h3>
-            <p className="text-xs text-slate-500 mb-6">
-              {selectedItem.status === "lost" ? "Use this form to submit your proof for a lost item you believe belongs to you." : "Item:"} <span className="font-semibold dark:text-slate-300">{selectedItem.title}</span>
-            </p>
+            <h3 className="text-2xl font-extrabold text-slate-950 dark:text-white mb-2">Claim Application</h3>
+            <p className="text-xs text-slate-500 mb-6">Submit ownership details for <span className="font-semibold dark:text-slate-300">{selectedItem.title}</span>.</p>
 
             <form onSubmit={handleClaimSubmit} className="space-y-4">
               <div>
@@ -1289,14 +1411,16 @@ function BrowseItems({ user, showToast }: { user: any; showToast: any }) {
               </div>
 
               <div>
-                <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Proof URL / Image link</label>
-                <input 
-                  type="text" 
-                  value={claimProofUrl} 
-                  onChange={(e) => setClaimProofUrl(e.target.value)} 
-                  className="w-full px-3 py-2 rounded-xl border dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-600 bg-white/50 dark:bg-slate-900/50 text-sm"
-                  placeholder="http://example.com/receipt.jpg"
+                <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Proof of ownership (optional)</label>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,application/pdf"
+                  multiple
+                  onChange={handleClaimEvidenceSelect}
+                  className="w-full rounded-xl border p-2 text-sm dark:border-slate-800"
                 />
+                <p className="mt-1 text-[11px] text-slate-500">Attach up to five JPEG, PNG, WebP or PDF files (5 MB each). These are private to you and authorized reviewers.</p>
+                {claimEvidenceFiles.length > 0 && <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">{claimEvidenceFiles.map((file) => file.name).join(", ")}</p>}
               </div>
 
               <div>
@@ -1320,9 +1444,10 @@ function BrowseItems({ user, showToast }: { user: any; showToast: any }) {
                 </button>
                 <button 
                   type="submit" 
+                  disabled={submittingClaim}
                   className="flex-1 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm transition-all"
                 >
-                  Submit Application
+                  {submittingClaim ? "Submitting..." : "Submit Application"}
                 </button>
               </div>
             </form>
@@ -1355,8 +1480,12 @@ function ReportForm({ user, showToast }: { user: any; showToast: any }) {
   const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
-    metadataService.getCategories().then(setCategories).catch(console.error);
-    metadataService.getBuildings().then(setBuildings).catch(console.error);
+    Promise.all([metadataService.getCategories(), metadataService.getBuildings()])
+      .then(([cats, blds]) => {
+        setCategories(cats);
+        setBuildings(blds);
+      })
+      .catch(() => showToast("Could not load report categories and buildings.", "error"));
   }, []);
 
   const handleImageFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1368,8 +1497,8 @@ function ReportForm({ user, showToast }: { user: any; showToast: any }) {
       const res = await itemService.uploadPhoto(files[0]);
       setPhotoUrl(res.photo_url);
       showToast("Photo uploaded successfully!");
-    } catch (err) {
-      showToast("Error uploading file.", "error");
+    } catch (err: any) {
+      showToast(err.response?.data?.detail || "Error uploading file.", "error");
     } finally {
       setUploading(false);
     }
@@ -1397,10 +1526,10 @@ function ReportForm({ user, showToast }: { user: any; showToast: any }) {
         photo_url: photoUrl || null,
         reward: reward ? Number(reward) : null,
         contact_preference: contactPreference,
-        status: status === "lost" ? "lost" : "available" // If found, mark immediately as available.
+        status: status === "lost" ? "lost" : "found"
       });
       
-      showToast("Item report successfully created!");
+      showToast("Report submitted for review. Track it in My Reports.");
       
       // Reset form variables
       setTitle("");
@@ -1415,8 +1544,9 @@ function ReportForm({ user, showToast }: { user: any; showToast: any }) {
       setUniqueIdentifiers("");
       setReward("");
       setPhotoUrl("");
+      setStatus("lost");
     } catch (err) {
-      showToast("Failed to create report.", "error");
+      showToast((err as any).response?.data?.detail || "Failed to create report.", "error");
     }
   };
 
@@ -1600,6 +1730,7 @@ function ReportForm({ user, showToast }: { user: any; showToast: any }) {
             <div className="border-2 border-dashed dark:border-slate-800 rounded-2xl p-6 text-center hover:bg-slate-100/50 dark:hover:bg-slate-900/30 transition-colors relative cursor-pointer">
               <input 
                 type="file" 
+                accept="image/jpeg,image/png,image/webp"
                 onChange={handleImageFileChange} 
                 className="absolute inset-0 opacity-0 cursor-pointer" 
               />
@@ -1613,9 +1744,10 @@ function ReportForm({ user, showToast }: { user: any; showToast: any }) {
 
         <button 
           type="submit"
-          className="w-full py-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl transition-all shadow-md shadow-indigo-600/10 mt-6"
+          disabled={uploading}
+          className="w-full py-4 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold rounded-xl transition-all shadow-md shadow-indigo-600/10 mt-6"
         >
-          Submit Report
+          {uploading ? "Wait for the photo upload to finish..." : "Submit Report"}
         </button>
       </form>
     </div>
@@ -1643,6 +1775,25 @@ function ClaimsList({ user, showToast }: { user: any; showToast: any }) {
     }
   };
 
+  const handleEvidenceUpload = async (claimId: number, file?: File) => {
+    if (!file) return;
+    try {
+      await claimService.uploadEvidence(claimId, file);
+      showToast("Ownership evidence uploaded.");
+      await loadClaims();
+    } catch (err: any) {
+      showToast(err.response?.data?.detail || "Could not upload ownership evidence.", "error");
+    }
+  };
+
+  const handleEvidenceDownload = async (evidence: any) => {
+    try {
+      await claimService.downloadEvidence(evidence.id, evidence.original_name);
+    } catch (err: any) {
+      showToast(err.response?.data?.detail || "Could not download ownership evidence.", "error");
+    }
+  };
+
   if (loading) {
     return <div className="h-64 skeleton rounded-2xl"></div>;
   }
@@ -1666,7 +1817,8 @@ function ClaimsList({ user, showToast }: { user: any; showToast: any }) {
         ) : (
           <div className="space-y-4">
             {claims.map((claim) => (
-              <div key={claim.id} className="p-5 border dark:border-slate-800 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <article key={claim.id} className="p-5 border dark:border-slate-800 rounded-2xl space-y-4">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                   <h4 className="font-bold text-slate-900 dark:text-white text-base">{claim.item.title}</h4>
                   <p className="text-xs text-slate-500 mt-1">Submitted on: {new Date(claim.created_at).toLocaleDateString()}</p>
@@ -1686,10 +1838,54 @@ function ClaimsList({ user, showToast }: { user: any; showToast: any }) {
                     claim.status === "more_info" ? "bg-blue-500/10 border-blue-500/20 text-blue-600 dark:text-blue-400" :
                     "bg-red-500/10 border-red-500/20 text-red-600 dark:text-red-400"
                   }`}>
-                    {claim.item.status === "returned" ? "returned" : claim.status}
+                    {claim.item.status === "returned" ? "returned" : claim.status.replace(/_/g, " ")}
                   </span>
                 </div>
-              </div>
+                </div>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-[11px]">
+                  {[
+                    ["Submitted", true],
+                    ["In review", ["under_review", "more_info", "approved", "rejected"].includes(claim.status)],
+                    ["Decision", ["more_info", "approved", "rejected"].includes(claim.status)],
+                    ["Collected", claim.item.status === "returned"],
+                  ].map(([label, complete]) => (
+                    <div key={String(label)} className={`rounded-lg px-3 py-2 ${complete ? "bg-green-500/10 text-green-700 dark:text-green-400" : "bg-slate-100 text-slate-500 dark:bg-slate-900"}`}>
+                      <span className="font-semibold">{String(label)}</span>
+                      <span className="ml-1">{complete ? "✓" : "·"}</span>
+                    </div>
+                  ))}
+                </div>
+                {claim.status === "more_info" && (
+                  <p className="rounded-lg border border-blue-500/20 bg-blue-500/10 p-3 text-xs text-blue-700 dark:text-blue-300">
+                    The reviewer requested more information. Upload additional proof below or review your claim details.
+                  </p>
+                )}
+                {claim.status === "approved" && claim.item.status !== "returned" && (
+                  <div className="rounded-lg border border-green-500/20 bg-green-500/10 p-3 text-xs text-green-800 dark:text-green-300">
+                    <p className="font-bold">Claim approved</p>
+                    {claim.collection_location && <p className="mt-1">Collection location: {claim.collection_location}</p>}
+                    {!claim.collection_location && <p className="mt-1">No collection location or appointment is recorded yet. Check with the campus lost-and-found office for pickup arrangements.</p>}
+                  </div>
+                )}
+                {claim.evidence?.length > 0 && (
+                  <div>
+                    <p className="mb-2 text-xs font-semibold text-slate-500">Your evidence</p>
+                    <div className="flex flex-wrap gap-2">
+                      {claim.evidence.map((evidence: any) => (
+                        <button key={evidence.id} type="button" onClick={() => handleEvidenceDownload(evidence)} className="rounded-lg border px-3 py-2 text-xs font-semibold text-indigo-600 dark:border-slate-700">
+                          {evidence.original_name}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {["pending", "more_info"].includes(claim.status) && claim.evidence?.length < 5 && (
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold dark:border-slate-700">
+                    <Upload size={14} /> Add ownership evidence
+                    <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only" onChange={(e) => handleEvidenceUpload(claim.id, e.target.files?.[0])} />
+                  </label>
+                )}
+              </article>
             ))}
           </div>
         )}
@@ -1715,7 +1911,7 @@ function VerifyClaims({ user, showToast }: { user: any; showToast: any }) {
   const loadClaims = async () => {
     try {
       setLoading(true);
-      const data = await claimService.getClaims();
+      const data = await claimService.getClaimsForReview();
       setClaims(data);
       
       // Auto-select claim if item_id parameter is present
@@ -1762,6 +1958,14 @@ function VerifyClaims({ user, showToast }: { user: any; showToast: any }) {
       loadClaims();
     } catch (err) {
       showToast("Failed to mark item returned.", "error");
+    }
+  };
+
+  const handleEvidenceDownload = async (evidence: any) => {
+    try {
+      await claimService.downloadEvidence(evidence.id, evidence.original_name);
+    } catch (err: any) {
+      showToast(err.response?.data?.detail || "Could not download ownership evidence.", "error");
     }
   };
 
@@ -1875,6 +2079,18 @@ function VerifyClaims({ user, showToast }: { user: any; showToast: any }) {
                 </div>
               </div>
 
+              {selectedClaim.evidence?.length > 0 && (
+                <div className="border-t pt-4 dark:border-slate-800">
+                  <h4 className="font-bold text-xs text-slate-500 uppercase tracking-wider mb-2">Private Ownership Evidence</h4>
+                  <div className="flex flex-wrap gap-2">
+                    {selectedClaim.evidence.map((evidence: any) => (
+                      <button key={evidence.id} type="button" onClick={() => handleEvidenceDownload(evidence)} className="rounded-lg border px-3 py-2 text-xs font-semibold text-indigo-600 dark:border-slate-700">
+                        Download {evidence.original_name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               {selectedClaim.proof_url && (
                 <div className="border-t pt-4 dark:border-slate-800">
                   <h4 className="font-bold text-xs text-slate-500 uppercase tracking-wider mb-2">Claimant Proof Reference</h4>
@@ -2004,6 +2220,16 @@ function AdminPanel({ user, showToast }: { user: any; showToast: any }) {
     }
   };
 
+  const handleUserRoleChange = async (userId: number, currentStatus: string, role: string) => {
+    try {
+      await userService.updateUserStatus(userId, currentStatus, role);
+      showToast(`User role updated to ${role}.`);
+      loadAdminData();
+    } catch (err) {
+      showToast("Could not update user role.", "error");
+    }
+  };
+
   const handleCreateCategory = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -2055,16 +2281,28 @@ function AdminPanel({ user, showToast }: { user: any; showToast: any }) {
                   <p className="text-xs text-slate-500">{u.email} - <span className="capitalize">{u.role}</span></p>
                 </div>
                 {u.role !== "admin" && (
-                  <button 
-                    onClick={() => handleToggleStatus(u.id, u.status)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
-                      u.status === "active" 
-                        ? "bg-red-500/10 border-red-500/20 text-red-600 dark:text-red-400 hover:bg-red-500/20" 
-                        : "bg-green-500/10 border-green-500/20 text-green-600 dark:text-green-400 hover:bg-green-500/20"
-                    }`}
-                  >
-                    {u.status === "active" ? "Suspend Account" : "Activate"}
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <select
+                      aria-label={`Role for ${u.full_name}`}
+                      value={u.role}
+                      onChange={(e) => handleUserRoleChange(u.id, u.status, e.target.value)}
+                      className="rounded-lg border px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900"
+                    >
+                      <option value="student">Student</option>
+                      <option value="faculty">Faculty</option>
+                      <option value="coordinator">Coordinator</option>
+                    </select>
+                    <button
+                      onClick={() => handleToggleStatus(u.id, u.status)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                        u.status === "active"
+                          ? "bg-red-500/10 border-red-500/20 text-red-600 dark:text-red-400 hover:bg-red-500/20"
+                          : "bg-green-500/10 border-green-500/20 text-green-600 dark:text-green-400 hover:bg-green-500/20"
+                      }`}
+                    >
+                      {u.status === "active" ? "Suspend Account" : "Activate"}
+                    </button>
+                  </div>
                 )}
               </div>
             ))}

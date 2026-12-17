@@ -26,7 +26,7 @@ This document records the team assignments and an implementation snapshot based 
 - SQLAlchemy database models, FastAPI APIs, authentication, and API client integration exist.
 - The current implementation uses SQLite for local development and supports PostgreSQL configuration.
 - **Stack difference:** the repository uses Python/FastAPI/SQLAlchemy, not the assigned Node.js/Express/MongoDB stack.
-- Student and Admin/Coordinator roles exist; a Faculty role is not implemented.
+- Student, Faculty, Coordinator, and Admin roles are supported. Public registration creates Student accounts; an Admin can assign Faculty or Coordinator access.
 - Item and claim APIs exist, but the complete workflows and final integration testing remain incomplete.
 
 ## 2. Sasmita — Student and Faculty Module
@@ -43,12 +43,16 @@ This document records the team assignments and an implementation snapshot based 
 - Student/faculty interface
 - Claim submission module
 
-### Current progress: Partially implemented
+### Current progress: Implemented for Student and Faculty member flows
 
-- A student dashboard, item reporting form, item browsing/search, item detail view, and claim submission/tracking UI exist in `frontend/src/App.tsx`.
-- Reporting supports item photographs, and claims accept a proof URL.
-- A dedicated claim evidence file-upload flow is not implemented.
-- Faculty-specific screens/access, collection scheduling/details, and a complete status timeline are not implemented.
+- Student and Faculty accounts share an authenticated dashboard with personal report/claim counts, recent activity, and a dedicated “My Reports” view that includes reports pending review.
+- Members can withdraw their own pending reports from “My Reports”; this is covered by a backend API test.
+- Lost/found reporting, item-photo upload, category/building/status/keyword filtering, public item details, and heuristic matching are connected to the backend.
+- Claim submission supports ownership explanations and up to five private JPEG, PNG, WebP, or PDF evidence files (5 MB each). Downloads are restricted to the claimant and authorized reviewers.
+- “My Claims” shows claim status, rejection feedback, a status-stepper view, evidence downloads/additional uploads, and the collection location when an approved claim has one.
+- Browsing responses omit private verification fields and exact locations. Claim review uses a separate staff-authorized API.
+- Faculty uses the same member UI and claim/report permissions as Student; an Admin assigns Faculty roles. There is no separate faculty-specific screen or self-service Faculty signup.
+- The app does not schedule collection appointments. If no approved collection location is recorded, the UI says so rather than inventing collection instructions. The status stepper reflects current status; it is not an event-history audit timeline.
 
 ## 3. Ashle — Admin Module
 
@@ -110,8 +114,8 @@ The repository does not currently contain item-age or six-month eligibility calc
 ## Cross-project gaps and decisions
 
 - Confirm whether the project should retain the current FastAPI/SQLAlchemy architecture or migrate to the assigned Node.js/Express/MongoDB architecture before adding further backend features.
-- Define and implement Faculty permissions and account provisioning.
-- Complete collection scheduling, evidence uploads, status history, and charity lifecycle requirements.
+- Add faculty-specific permissions/screens only if Faculty should differ from Student, and define an institutional account-provisioning process.
+- Complete collection appointment scheduling/history and the charity lifecycle.
 - Expand backend and frontend automated tests before describing the system as complete.
 - Configure institutional credentials, data handling, privacy, and security controls before any real-world deployment.
 

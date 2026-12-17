@@ -1,23 +1,38 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, status, Query, UploadFile, File
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 from typing import List, Optional
+from pathlib import Path
+import os
+import secrets
 
 from app.core.database import get_db
 from app.core.security import get_current_user, RoleChecker
-from app.models.database import Claim, Item, User, AuditLog, Notification
-from app.schemas.pydantic_models import ClaimCreate, ClaimResponse, ClaimUpdate
+from app.models.database import Claim, ClaimEvidence, Item, User, AuditLog, Notification
+from app.schemas.pydantic_models import ClaimCreate, ClaimResponse, ClaimReviewResponse, ClaimEvidenceResponse, ClaimUpdate
+from app.core.config import settings
 
 router = APIRouter(prefix="/claims", tags=["claims"])
+MAX_EVIDENCE_FILE_SIZE = 5 * 1024 * 1024
+MAX_EVIDENCE_FILES_PER_CLAIM = 5
+EVIDENCE_TYPES = {
+    "image/jpeg": (".jpg", lambda data: data.startswith(b"\xff\xd8\xff")),
+    "image/png": (".png", lambda data: data.startswith(b"\x89PNG\r\n\x1a\n")),
+    "image/webp": (".webp", lambda data: len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP"),
+    "application/pdf": (".pdf", lambda data: data.startswith(b"%PDF-")),
+}
 
 @router.post("", response_model=ClaimResponse, status_code=status.HTTP_201_CREATED)
 def create_claim(claim_in: ClaimCreate, item_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    if current_user.role not in ["student", "faculty"]:
+        raise HTTPException(status_code=403, detail="Only students and faculty can submit ownership claims")
+
     # Verify the item exists and is available
     item = db.query(Item).filter(Item.id == item_id, Item.is_deleted == False).first()
     if not item:
         raise HTTPException(status_code=404, detail="Item not found")
-        
-    if item.status == "returned":
-        raise HTTPException(status_code=400, detail="Item has already been returned to its owner")
+    if item.status not in ["found", "available"]:
+        raise HTTPException(status_code=400, detail="Only found items can be claimed")
     if item.reporter_id == current_user.id:
         raise HTTPException(status_code=400, detail="You cannot claim an item that you reported")
         
@@ -45,9 +60,8 @@ def create_claim(claim_in: ClaimCreate, item_id: int, db: Session = Depends(get_
     )
     db.add(db_claim)
     
-    # Update item status to indicate a claim is submitted/pending verification
-    item.status = "claim_submitted"
-    
+    db.flush()
+
     # Save audit log
     audit = AuditLog(user_id=current_user.id, action="SUBMIT_CLAIM", target_table="claims", target_id=None)
     db.add(audit)
@@ -72,16 +86,28 @@ def read_claims(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    # Coordinators and Admins can see all claims, Students only see their own claims
-    if current_user.role in ["coordinator", "admin"]:
-        query = db.query(Claim)
-        if status:
-            query = query.filter(Claim.status == status)
-    else:
-        query = db.query(Claim).filter(Claim.claimer_id == current_user.id)
-        if status:
-            query = query.filter(Claim.status == status)
-            
+    if current_user.role not in ["student", "faculty"]:
+        raise HTTPException(status_code=403, detail="Use the claims review view to access claim records")
+    query = db.query(Claim).filter(Claim.claimer_id == current_user.id)
+    if status:
+        query = query.filter(Claim.status == status)
+    claims = query.order_by(Claim.created_at.desc()).all()
+    return [
+        ClaimResponse.model_validate(claim).model_copy(update={
+            "collection_location": claim.item.storage_location if claim.status == "approved" else None
+        })
+        for claim in claims
+    ]
+
+@router.get("/review", response_model=List[ClaimReviewResponse])
+def review_claims(
+    status: Optional[str] = Query(None, description="Filter by claim status"),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(RoleChecker(["coordinator", "admin"])),
+):
+    query = db.query(Claim)
+    if status:
+        query = query.filter(Claim.status == status)
     return query.order_by(Claim.created_at.desc()).all()
 
 @router.get("/{claim_id}", response_model=ClaimResponse)
@@ -90,13 +116,86 @@ def read_claim(claim_id: int, db: Session = Depends(get_db), current_user: User 
     if not claim:
         raise HTTPException(status_code=404, detail="Claim not found")
         
-    # Check authorization
-    if claim.claimer_id != current_user.id and current_user.role not in ["coordinator", "admin"]:
+    if claim.claimer_id != current_user.id:
         raise HTTPException(status_code=403, detail="Not authorized to view this claim")
-        
-    return claim
+    return ClaimResponse.model_validate(claim).model_copy(update={
+        "collection_location": claim.item.storage_location if claim.status == "approved" else None
+    })
 
-@router.put("/{claim_id}", response_model=ClaimResponse)
+@router.post("/{claim_id}/evidence", response_model=ClaimEvidenceResponse, status_code=status.HTTP_201_CREATED)
+def upload_claim_evidence(
+    claim_id: int,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    claim = db.query(Claim).filter(Claim.id == claim_id).first()
+    if not claim:
+        raise HTTPException(status_code=404, detail="Claim not found")
+    if claim.claimer_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Only the claimant can upload ownership evidence")
+    if claim.status not in ["pending", "more_info"]:
+        raise HTTPException(status_code=400, detail="Evidence can only be uploaded to an open claim")
+    if len(claim.evidence) >= MAX_EVIDENCE_FILES_PER_CLAIM:
+        raise HTTPException(status_code=400, detail="A claim can have at most five evidence files")
+
+    content = file.file.read(MAX_EVIDENCE_FILE_SIZE + 1)
+    if not content:
+        raise HTTPException(status_code=400, detail="The evidence file is empty")
+    if len(content) > MAX_EVIDENCE_FILE_SIZE:
+        raise HTTPException(status_code=400, detail="Evidence file exceeds the 5 MB size limit")
+
+    detected_type = next(
+        (content_type for content_type, (_, matches) in EVIDENCE_TYPES.items() if matches(content)),
+        None,
+    )
+    if detected_type is None or file.content_type != detected_type:
+        raise HTTPException(status_code=400, detail="Evidence must be a valid JPEG, PNG, WebP or PDF file")
+
+    original_name = Path((file.filename or "evidence").replace("\\", "/")).name[:255]
+    storage_key = f"{secrets.token_hex(24)}{EVIDENCE_TYPES[detected_type][0]}"
+    evidence_directory = Path(settings.CLAIM_EVIDENCE_DIR)
+    evidence_directory.mkdir(parents=True, exist_ok=True)
+    evidence_path = evidence_directory / storage_key
+    with evidence_path.open("xb") as evidence_file:
+        evidence_file.write(content)
+
+    evidence = ClaimEvidence(
+        claim_id=claim.id,
+        original_name=original_name or "evidence",
+        storage_key=storage_key,
+        content_type=detected_type,
+        file_size=len(content),
+    )
+    db.add(evidence)
+    db.commit()
+    db.refresh(evidence)
+    return evidence
+
+@router.get("/evidence/{evidence_id}")
+def download_claim_evidence(
+    evidence_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    evidence = db.query(ClaimEvidence).filter(ClaimEvidence.id == evidence_id).first()
+    if not evidence:
+        raise HTTPException(status_code=404, detail="Evidence file not found")
+    if evidence.claim.claimer_id != current_user.id and current_user.role not in ["coordinator", "admin"]:
+        raise HTTPException(status_code=403, detail="Not authorized to access this evidence file")
+
+    evidence_path = Path(settings.CLAIM_EVIDENCE_DIR) / evidence.storage_key
+    if not evidence_path.is_file():
+        raise HTTPException(status_code=404, detail="Evidence file is no longer available")
+    return FileResponse(
+        evidence_path,
+        media_type=evidence.content_type,
+        filename=evidence.original_name,
+        content_disposition_type="attachment",
+        headers={"X-Content-Type-Options": "nosniff"},
+    )
+
+@router.put("/{claim_id}", response_model=ClaimReviewResponse)
 def update_claim_status(
     claim_id: int,
     claim_update: ClaimUpdate,
@@ -121,7 +220,7 @@ def update_claim_status(
         # Only administrators can approve claims
         if new_status == "approved" and current_user.role != "admin":
             raise HTTPException(status_code=403, detail="Only administrators can approve claims")
-        if new_status == "approved" and item.status == "approved":
+        if new_status == "approved" and item.status in ["approved", "returned"]:
             raise HTTPException(status_code=409, detail="This item already has an approved claim")
 
         claim.status = new_status
@@ -134,7 +233,7 @@ def update_claim_status(
             other_claims = db.query(Claim).filter(
                 Claim.item_id == item.id,
                 Claim.id != claim.id,
-                Claim.status == "pending"
+                Claim.status.in_(["pending", "under_review", "more_info"])
             ).all()
             for oc in other_claims:
                 oc.status = "rejected"
@@ -157,17 +256,6 @@ def update_claim_status(
             claim.rejection_reason = claim_update.rejection_reason
 
             # Check if there are other pending claims before reverting item status
-            pending_count = db.query(Claim).filter(
-                Claim.item_id == item.id,
-                Claim.id != claim.id,
-                Claim.status == "pending"
-            ).count()
-
-            if pending_count > 0:
-                item.status = "claim_submitted"
-            else:
-                item.status = "available" if item.photo_url else "found"
-
             notif = Notification(
                 user_id=claim.claimer_id,
                 title="Claim Rejected",
@@ -176,7 +264,6 @@ def update_claim_status(
             db.add(notif)
 
         elif new_status == "more_info":
-            # Item remains in claim_submitted
             notif = Notification(
                 user_id=claim.claimer_id,
                 title="Claim Updates Required",
@@ -197,7 +284,9 @@ def update_claim_status(
     db.add(audit)
     db.commit()
     
-    return claim
+    return ClaimReviewResponse.model_validate(claim).model_copy(update={
+        "collection_location": item.storage_location if claim.status == "approved" else None
+    })
 
 # Additional action: Mark item returned to owner
 @router.post("/{claim_id}/return", response_model=dict)

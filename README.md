@@ -144,7 +144,9 @@ Fictional data is created by `python -m app.seed`:
 | Student | `student1@example.edu` | `studentpass` |
 | Student | `student2@example.edu` | `studentpass` |
 
-Student accounts must use an approved university domain. Administrator accounts must be provisioned directly in the database or through an institutional setup process, never through public registration.
+Student accounts must use an approved university domain. Faculty accounts are assigned to existing accounts by an administrator; Faculty self-registration is not enabled. Administrator accounts must be provisioned directly in the database or through an institutional setup process, never through public registration.
+
+Members can view their own pending reports and claim status. Claim evidence is stored outside the public static directory, with downloads limited to the claimant and authorized reviewers. Collection location is displayed after approval when an administrator has recorded one; appointment scheduling is not implemented.
 
 ## Environment variables
 
@@ -162,6 +164,7 @@ Copy `backend/.env.example` to `backend/.env` and configure:
 | `SMTP_PASSWORD` | SMTP password |
 | `SMTP_FROM` | Sender name and address |
 | `CLOUDINARY_*` | Optional Cloudinary configuration |
+| `CLAIM_EVIDENCE_DIR` | Private local storage directory for claim proof (not served as static files) |
 
 ## Tests
 
@@ -190,6 +193,6 @@ Before real deployment:
 - Configure production CORS and HTTPS cookies.
 - Configure SMTP and OTP delivery.
 - Add server-side sessions and CSRF protection.
-- Secure private evidence storage and downloads.
+- Configure durable private evidence storage and retention for production.
 - Complete collection-code, QR, and handover workflows.
 - Complete test coverage and security review.

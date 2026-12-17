@@ -12,6 +12,7 @@ Base.metadata.create_all(bind=engine)
 
 # Create static directories if they do not exist
 os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
+os.makedirs(settings.CLAIM_EVIDENCE_DIR, exist_ok=True)
 
 app = FastAPI(
     title=settings.PROJECT_NAME,

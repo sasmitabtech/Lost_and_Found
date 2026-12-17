@@ -11,13 +11,14 @@ erDiagram
     categories ||--o{ items : "classifies"
     buildings ||--o{ items : "locates"
     items ||--o{ claims : "has"
+    claims ||--o{ claim_evidence : "has private proof"
 
     users {
         int id PK
         string email UK
         string hashed_password
         string full_name
-        string role "student, coordinator, admin"
+        string role "student, faculty, coordinator, admin"
         string status "active, suspended"
         datetime created_at
     }
@@ -39,7 +40,7 @@ erDiagram
         string title
         text description
         int category_id FK
-        string status "lost, found, available, claimed, returned, rejected"
+        string status "pending_review, lost, found, available, approved, returned, rejected"
         int building_id FK
         string location_details
         date event_date
@@ -70,6 +71,16 @@ erDiagram
         string status "pending, approved, rejected, more_info"
         text rejection_reason
         string contact_number
+        datetime created_at
+    }
+
+    claim_evidence {
+        int id PK
+        int claim_id FK
+        string original_name
+        string storage_key UK
+        string content_type
+        int file_size
         datetime created_at
     }
 

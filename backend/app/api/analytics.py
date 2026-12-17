@@ -66,6 +66,21 @@ def get_stats(db: Session = Depends(get_db), current_user: User = Depends(get_cu
         
     return stats
 
+
+@router.get("/my-stats")
+def get_my_stats(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    reports = db.query(Item).filter(
+        Item.reporter_id == current_user.id,
+        Item.is_deleted == False,
+    )
+    claims = db.query(Claim).filter(Claim.claimer_id == current_user.id)
+    return {
+        "my_reports": reports.count(),
+        "my_claims": claims.count(),
+        "pending_claims": claims.filter(Claim.status.in_(["pending", "under_review", "more_info"])).count(),
+        "items_returned": claims.join(Item, Claim.item_id == Item.id).filter(Item.status == "returned").count(),
+    }
+
 @router.get("/charts/category", response_model=List[ChartDataPoint])
 def get_category_chart(db: Session = Depends(get_db)):
     results = db.query(
